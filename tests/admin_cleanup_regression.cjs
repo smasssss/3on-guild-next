@@ -13,7 +13,10 @@ for(const id of ['sharedMigrate','sharedImportFile','sharedBackupKind','sharedBa
  assert.ok(retired.includes('id="'+id+'"'),id+' is hidden');assert.ok(!shown.includes('id="'+id+'"'),id+' is not on the screen');assert.equal(html.split('id="'+id+'"').length-1,1,id+' exists once');}
 // 2) Still on the screen: status, reload, sign-out, a download of the current data, the rotation editor and the rotation pointer
 for(const id of ['settingsGrowthAuto','sharedStatus','sharedAuth','sharedReload','sharedLogout','sharedExport','rotationEditor','rotationEditorBody','pointerSelect','applyPointer'])assert.ok(shown.includes('id="'+id+'"')&&!retired.includes('id="'+id+'"'),id+' stays on the screen');
-const buttons=[...shown.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map(m=>m[1]);assert.deepEqual(buttons,['최신 자료 불러오기','관리자 인증 해제','현재 공유 자료 백업 다운로드','순번 적용'],'only these buttons are left on the screen');
+// 2026-12-06 user request: the 협곡대전 1소대 management card (register a roster, download backups) moved from the 협곡대전 tab into 관리설정,
+// so its three buttons are now expected here (its merge/restore buttons stay hidden).
+const buttons=[...shown.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].filter(m=>!m[1].includes('admin-retired')).map(m=>m[2]);assert.deepEqual(buttons,['최신 자료 불러오기','관리자 인증 해제','현재 공유 자료 백업 다운로드','협곡대전 명단 등록','명단 자료 백업','메모 백업','순번 적용'],'only these buttons are left on the screen');
+{const c0=html.indexOf('id="canyon"'),c1=html.indexOf('</section>',c0),canyon=html.slice(c0,c1);assert.ok(c0>0&&!canyon.includes('id="canyonAddWeek"')&&shown.includes('id="canyonAdminCard"')&&shown.includes('id="canyonAddWeek"'),'협곡대전 management lives in 관리설정');}
 assert.ok(!/type="file"/.test(shown),'no file upload is left in this part of the screen');
 // 3) 협곡대전: registering a roster and downloading backups stay; merging a backup and restoring the previous week are hidden
 for(const id of ['canyonImport','canyonRestorePower','canyonRestoreMemos'])assert.match(html,new RegExp('<button class="admin-retired [^"]*" id="'+id+'"'),id+' is hidden');
