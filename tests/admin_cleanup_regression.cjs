@@ -18,6 +18,8 @@ assert.ok(!/type="file"/.test(shown),'no file upload is left in this part of the
 // 3) 협곡대전: registering a roster and downloading backups stay; merging a backup and restoring the previous week are hidden
 for(const id of ['canyonImport','canyonRestorePower','canyonRestoreMemos'])assert.match(html,new RegExp('<button class="admin-retired [^"]*" id="'+id+'"'),id+' is hidden');
 for(const id of ['canyonAddWeek','canyonExportPower','canyonExportMemos'])assert.match(html,new RegExp('<button class="(?!admin-retired)[^"]*" id="'+id+'"'),id+' stays');
+// 3b) 2026-12-06: the link to the manual growth-data screen is no longer used (hourly automatic collection), so its card is hidden too
+assert.ok(html.includes("card.className='card admin-retired';card.id='growthUpdateEntry';"),'the 성장자료 업데이트 card is hidden');
 // 4) The hiding rule cannot be overridden by a button style
 assert.ok(css.includes('.admin-retired{display:none!important}'));
 // 5) The weekly guild-war points card and the VIP threshold card (added by carriage-vip.js) are untouched
