@@ -46,5 +46,8 @@ const race=(over={})=>{const p=racers(4);return {id:'a1b2c3d4-0000-4000-8000-000
  const page=fs.readFileSync('public/treadmill-race.js','utf8'),game=fs.readFileSync('public/treadmill3d/play.mjs','utf8');
  assert.ok(fs.statSync('public/treadmill3d/assets/music/race01.mp3').size>100000);assert.match(game,/toParent\(\{type:'green'\}\)/);assert.match(game,/toParent\(\{type:'race-end'\}\)/);
  assert.match(page,/if\(m\.type==='green'\)return musicStart\(\);/);assert.match(page,/id="trSound" type="checkbox" checked/);assert.match(game,/s>=3\.0\)res\(\)/,'three seconds of start lamps before the go signal');
+ // 2026-12-06 user report: on a wide PC screen the top and bottom were cut off (the front of the belt and the fall at the back were out of view).
+ // The long belt now sets its vertical view angle from the screen shape (wide 52°, tall 46° as before) and refits when the window is resized.
+ {const render=fs.readFileSync('public/treadmill3d/render.mjs','utf8');assert.match(render,/camera\.fov=wide\?52:46/);assert.match(render,/function resize\(\)\{[^}]*fitFov\(\);\}/);assert.match(render,/fitLong=!opts\.fov;fitFov\(\);/);}
  console.log('PASS: 런닝머신 레이스 records validated (2-15 racers, items by slot, owners and fall order are permutations), own document kind, admin-only save with backup, pinball import 1..N, wired into the 추첨 게임 tab');
 })().catch(e=>{console.error(e);process.exitCode=1;});

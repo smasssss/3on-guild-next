@@ -291,7 +291,10 @@ export async function createView(container,race,names,opts={}){
  const items=race.entries.map((e,i)=>{const obj=makeObject(e.kind,M,dollTex,i,A);scene.add(obj);
   const wheels=(e.wheels||[]).map(()=>{const w=makeWheel(M,m.wheelR);scene.add(w);return w;});
   const tag=label(names[i]||('#'+(i+1)),i===opts.highlight);scene.add(tag);return {e,obj,wheels,tag};});
- const camera=new THREE.PerspectiveCamera(opts.fov||(W<H?46:30),W/H,0.01,30);if(opts.cam==='dollside'){camera.fov=30;camera.updateProjectionMatrix();camera.position.set(0.02,0.22,-0.22);camera.lookAt(0.35,0.05,0.10);}else if(opts.cam==='doll'||opts.cam==='dollback'){camera.fov=30;camera.updateProjectionMatrix();camera.position.set(0.35,0.34,opts.cam==='doll'?-0.38:0.58);camera.lookAt(0.35,0.05,0.10);}else if(opts.cam==='close'){camera.fov=38;camera.updateProjectionMatrix();camera.position.set(0.16,0.42,-0.42);camera.lookAt(0.0,0.03,0.34);}else if(m.len>1.7){camera.position.set(0,2.0,-0.9);camera.lookAt(0,0,0.95);}else{camera.position.set(0,2.2,-0.55);camera.lookAt(0,0,0.72);}
+ // 긴 런닝머신(길이 2m)은 화면 세로에 앞쪽 끝부터 뒤쪽 낙하 구간까지 다 들어와야 합니다. 가로로 넓은 화면(PC)에서 세로 시야가 30도면
+ // 앞과 뒤가 잘리므로(2026-12-06 사용자 제보), 가로 화면은 52도, 세로 화면(휴대폰)은 지금까지와 같은 46도로 맞춥니다. 창 크기가 바뀌어도 다시 맞춥니다.
+ let fitLong=false;const fitFov=()=>{if(fitLong){const wide=camera.aspect>=1;camera.fov=wide?52:46;camera.lookAt(0,0,wide?0.85:0.95);camera.updateProjectionMatrix();}}; // 가로 화면은 아래쪽 상태 줄에 앞쪽 롤러가 가리지 않게 조금 앞을 봄
+ const camera=new THREE.PerspectiveCamera(opts.fov||(W<H?46:30),W/H,0.01,30);if(opts.cam==='dollside'){camera.fov=30;camera.updateProjectionMatrix();camera.position.set(0.02,0.22,-0.22);camera.lookAt(0.35,0.05,0.10);}else if(opts.cam==='doll'||opts.cam==='dollback'){camera.fov=30;camera.updateProjectionMatrix();camera.position.set(0.35,0.34,opts.cam==='doll'?-0.38:0.58);camera.lookAt(0.35,0.05,0.10);}else if(opts.cam==='close'){camera.fov=38;camera.updateProjectionMatrix();camera.position.set(0.16,0.42,-0.42);camera.lookAt(0.0,0.03,0.34);}else if(m.len>1.7){camera.position.set(0,2.0,-0.9);camera.lookAt(0,0,0.95);fitLong=!opts.fov;fitFov();}else{camera.position.set(0,2.2,-0.55);camera.lookAt(0,0,0.72);}
  const qs=new THREE.Quaternion(),xAxis=new THREE.Vector3(1,0,0);
  const place=(o,x,y,z,qx,qy,qz,qw)=>{const c=curve(m,z);qs.setFromAxisAngle(xAxis,-c.a);o.position.set(x,c.h+bankY(m,x)+y*Math.cos(c.a),z-y*Math.sin(c.a));o.quaternion.set(qx,qy,qz,qw).premultiply(qs);};
  function update(snap,beltPos,rampDeg){
@@ -305,6 +308,6 @@ export async function createView(container,race,names,opts={}){
   M.belt.map.offset.y=beltPos/(len+0.04)*3;if(M.belt.bumpMap)M.belt.bumpMap.offset.y=M.belt.map.offset.y;if(M.belt.normalMap){M.belt.normalMap.offset.y=M.belt.roughnessMap.offset.y=beltPos/(len+0.04)*22;}for(const r of rails)r.tex.offset.x+=0.002;
   renderer.render(scene,camera);
  }
- function resize(){const w=container.clientWidth,h=container.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+ function resize(){const w=container.clientWidth,h=container.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();fitFov();}
  return {update,resize,renderer,camera,scene};
 }
