@@ -361,3 +361,6 @@ html.tr-open,html.tr-open body{overflow:hidden}
 #rgClose{position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:1;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid #ffffff55;background:#000a;color:#fff;font:inherit;font-size:14px;cursor:pointer}
 .rg-chip{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:1px solid #0006;font-weight:800;font-size:13px;flex:none}
 .rg-top{display:inline-flex;align-items:center;gap:4px;margin-right:6px}
+
+/* 2026-12-05 사용자 결정: 관리 화면에서 뺀 기능(옛 자료 병합, 백업으로 되돌리기, 기록 초기화 등). 기존 코드가 요소를 찾으므로 지우지 않고 숨깁니다. */
+.admin-retired{display:none!important}
