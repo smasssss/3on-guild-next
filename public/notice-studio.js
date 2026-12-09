@@ -76,7 +76,7 @@
  /* 따봉 비밀퀘스트 서버 (2026-12-09 사용자 요청)
     따봉상자가 나오는 서버 묶음은 날짜와 상관없이 매일 A→B→C→A… 순서로 계속 돌아갑니다(공지 담당자가 쓰던 3n 표기는 알아보기 쉽게 붙인 이름).
     기준일: 2026-12-09 = C 묶음. 하루는 한국 시간 오전 11시에 바뀝니다. 순서가 어긋나면 TTABONG_ANCHOR 하나만 고치면 됩니다.
-    '따봉 서버 공지' 탭을 열면 지금 진행 중인 날부터 3일치(오늘·내일·모레) 공지가 자동으로 만들어집니다. */
+    '따봉 서버 공지' 탭을 열면 지금 진행 중인 날의 하루치 공지가 자동으로 만들어집니다(2026-12-09 사용자: 하루치씩 올림). */
  const TTABONG=[['289','294','300','304'],['290','291','292'],['298','299','303']],TTABONG_NAMES=['A','B','C'],TTABONG_ANCHOR={date:'2026-12-09',group:2},TTABONG_COLOR='#328F8A';
  const addDays=(date,k)=>new Date(Date.parse(date+'T00:00:00Z')+k*86_400_000).toISOString().slice(0,10);
  const ttabongGroup=date=>{const n=Math.round((Date.parse(date+'T00:00:00Z')-Date.parse(TTABONG_ANCHOR.date+'T00:00:00Z'))/86_400_000);return ((n+TTABONG_ANCHOR.group)%3+3)%3;};
@@ -85,7 +85,7 @@
  const ttabongDay=(now=Date.now())=>todayKst(now-11*3_600_000);
  const linkCode=s=>`<link=${LINK_X}&${LINK_Y}&${s}><color=#0066CC><u>${s}서버</u></color></link>`;
  /** 공지 담당자가 쓰던 양식 그대로: 요일 제목, 빈 줄, 서버 링크, 안내 줄. days일치를 빈 줄로 이어 붙입니다. */
- function ttabongCode(date,days=3){
+ function ttabongCode(date,days=1){
   if(!isDate(date))return '';const L=[];
   for(let k=0;k<days;k++){const d=addDays(date,k);if(k)L.push('');
    L.push(`${DAYS[new Date(d+'T00:00:00Z').getUTCDay()]}요일 <color=${TTABONG_COLOR}>따봉 비밀 퀘스트 서버</color>`,'',...ttabongServers(d).map(linkCode),'↑원하는 서버를 누르면 이동됩니다↑');}
@@ -138,7 +138,7 @@
  function all(){design();items();times();preview();}
  function tab(name){document.querySelectorAll('#nsCard [data-ns-tab]').forEach(b=>b.classList.toggle('on',b.dataset.nsTab===name));document.querySelectorAll('#nsCard [data-ns-page]').forEach(p=>p.hidden=p.dataset.nsPage!==name);$('nsMain').hidden=name==='ttabong';if(name==='ttabong'){$('nsTbDate').value=ttabongDay();ttabong();}}
  /** 따봉 탭: 미리보기·글자 수·경고 */
- function ttabong(){const date=$('nsTbDate').value,days=3,c=ttabongCode(date,days),len=[...c].length;
+ function ttabong(){const date=$('nsTbDate').value,days=1,c=ttabongCode(date,days),len=[...c].length;
   $('nsTbToday').textContent=TTABONG_NAMES[ttabongGroup(ttabongDay())];$('nsTbCode').textContent=c;$('nsTbCount').textContent=len+' / '+LIMIT+'자';$('nsTbCount').classList.toggle('ns-over',len>LIMIT);
   let h='<div style="text-align:center">';
   if(isDate(date))for(let k=0;k<days;k++){const d=addDays(date,k);h+=(k?'<div style="height:1em"></div>':'')+`<div>${DAYS[new Date(d+'T00:00:00Z').getUTCDay()]}요일 <span style="color:${TTABONG_COLOR};font-weight:700">따봉 비밀 퀘스트 서버</span></div><div style="height:1em"></div>`+ttabongServers(d).map(s=>`<div><span class="ns-link">${s}서버</span></div>`).join('')+'<div>↑원하는 서버를 누르면 이동됩니다↑</div>';}
@@ -160,10 +160,10 @@
    +'<div class="formgrid">'+slider('titleSize','제목 크기',70,200)+slider('itemSize','항목 제목 크기',70,200)+slider('bodySize','본문 크기',70,160)+slider('itemGap','항목별 줄 간격',0,150)+slider('lineGap','문단 안 줄 간격',0,150)+slider('spacing','제목 자간',0,8)+'</div>'
    +'<div class="actions"><button type="button" class="btn ghost" id="nsReset">디자인 기본값 복원</button></div></div>'
    +'<div data-ns-page="time" hidden><div class="field pb-check"><label><input id="nsUtc" type="checkbox"> MSK·UTC 시간 괄호 안에 함께 표시 (한국 시간 기준, MSK -6시간 · UTC -9시간)</label></div><div class="field pb-check"><label><input id="nsSort" type="checkbox"> 시작 시간 순서대로 정렬</label></div><p class="sub">한국 시간으로 고르면 됩니다. 분은 10분 단위입니다.</p><ul class="ns-times" id="nsTimes"></ul></div>'
-   +'<div data-ns-page="ttabong" hidden><p class="sub">오늘·내일·모레 3일치 따봉 비밀 퀘스트 서버 공지가 <b>자동으로</b> 만들어집니다. 아래 버튼으로 복사해서 게임 공지에 붙여 넣으세요. 하루는 <b>한국 시간 오전 11시</b>에 바뀝니다.</p>'
+   +'<div data-ns-page="ttabong" hidden><p class="sub">오늘의 따봉 비밀 퀘스트 서버 공지가 <b>자동으로</b> 만들어집니다. 아래 버튼으로 복사해서 게임 공지에 붙여 넣으세요. 하루는 <b>한국 시간 오전 11시</b>에 바뀝니다.</p>'
    +'<div class="actions"><button type="button" class="btn primary" id="nsTbCopyTop">따봉 서버 공지 복사</button></div>'
    +'<ul class="ns-tb-rule">'+TTABONG.map((g,i)=>'<li><b>'+TTABONG_NAMES[i]+'</b> '+g.join(' · ')+'</li>').join('')+'<li class="sub">매일 A → B → C → A … 순서로 돌아갑니다. 오늘은 <b id="nsTbToday"></b> 묶음입니다.</li></ul>'
-   +'<details><summary>다른 날짜로 만들기</summary><div class="field"><label for="nsTbDate">시작 날짜</label><input id="nsTbDate" type="date"></div></details>'
+   +'<details><summary>다른 날짜로 만들기</summary><div class="field"><label for="nsTbDate">날짜</label><input id="nsTbDate" type="date"></div></details>'
    +'<h3 style="margin-top:14px">미리보기 <span class="pill" id="nsTbCount"></span></h3><div class="ns-preview" id="nsTbPreview"></div>'
    +'<div class="actions"><button type="button" class="btn primary" id="nsTbCopy">따봉 서버 공지 복사</button></div>'
    +'<details><summary>생성된 게임 코드 보기</summary><pre class="ns-code" id="nsTbCode"></pre></details></div>'
