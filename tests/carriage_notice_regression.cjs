@@ -16,6 +16,10 @@ assert.deepEqual(days.map(d=>d.leader),['어서','니니','으나','닥닥닥','
 assert.deepEqual(days.map(d=>d.vip),['제시','키위','','얼음많이','포도','A','B'],'VIPs follow the candidate order; a saved day keeps its own (empty) VIP');
 const ins=cn.plan({week:cn.weekOf('2026-12-09'),records:{'2026-12-08':{leader:'끼움',vip:'',baseIndex:-1}},rotation:['어서','니니'],pointer:1,queue:[]});
 assert.deepEqual(ins.map(d=>d.leader).slice(0,3),['니니','끼움','어서'],'an inserted leader does not move the base rotation');
+// 2026-12-09 user decision: a base leader who is not in the current roster is skipped on predicted days and reported for checking
+const gone=cn.plan({week:cn.weekOf('2026-12-09'),records:{'2026-12-07':{leader:'탈퇴자',vip:'',baseIndex:1}},rotation:['어서',{name:'탈퇴자',present:false},'니니'],pointer:0,queue:[]});
+assert.deepEqual(gone.map(d=>d.leader),['탈퇴자','니니','어서','니니','어서','니니','어서'],'saved records stay; predicted days skip the departed member');
+assert.deepEqual(gone.skipped,['탈퇴자']);assert.deepEqual(cn.plan({week:['2026-12-07'],records:{},rotation:[{name:'x',present:false}],pointer:0,queue:[]}).map(d=>d.leader),[''],'nobody left → 미정');
 const c=cn.code(days);
 assert.ok(c.startsWith('<align=center><size=120%><cspace=2px><color=#30343B>이번주 길드마차 로테이션</color></cspace></size>\n<size=90%>마차장 / VIP</size>\n')&&c.endsWith('\n</align>'));
 assert.ok(c.includes('<size=120%><color=#328F8A>월(Mon)</color></size>\n어서 / 제시')&&c.includes('으나 / 미정')&&c.includes('일(Sun)'));
@@ -25,5 +29,6 @@ assert.ok(!cn.code([{leader:'<b>x',vip:''}]).includes('<b>'),'brackets in names 
 const js=fs.readFileSync('public/carriage-notice.js','utf8'),ns=fs.readFileSync('public/notice-studio.js','utf8'),page=fs.readFileSync('public/legacy.html','utf8'),pub=fs.readFileSync('public/notice.html','utf8');
 assert.ok(js.includes('labelOfMember')&&js.includes('rotationMembers()')&&js.includes('pointerFromRecords(')&&js.includes('carriageVipOrder')&&!/sharedRequest\(|fetch\(|saveState/.test(js),'reads the page data only, writes nothing');
 assert.ok(/carriage-notice\.js\?v=\d+" defer><\/script><script src="\/notice-studio\.js/.test(page),'loaded before the notice studio in the admin page');
-assert.ok(!pub.includes('carriage-notice.js'),'the public notice page has no carriage tab');assert.ok(ns.includes('data-ns-tab="carriage"'));
+assert.ok(!pub.includes('carriage-notice.js'),'the public notice page has no carriage tab');assert.ok(ns.includes('<option value="carriage">마차 로테이션 공지</option>'));
+assert.ok(ns.includes('마차장 순번에서 건너뛰었습니다')&&!cn.code(gone).includes('건너뛰'),'the warning is on the screen, not in the game notice');
 console.log('PASS: 이번주 길드마차 로테이션 공지 uses saved records, predicts the rest by rotation and VIP order, latest nicknames');

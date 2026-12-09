@@ -136,7 +136,7 @@
   el.querySelectorAll('li[data-i]').forEach(li=>{const it=list[+li.dataset.i];bindTime(li.querySelector('.ns-time'),it,()=>{items();times();preview();});});}
  function design(){const d=N.design;for(const k of Object.keys(DESIGN)){const el=$('nsD_'+k);if(el)el.value=d[k];const out=$('nsV_'+k);if(out)out.textContent=d[k]+(k==='spacing'?'px':'%');}$('nsUtc').checked=N.utc;$('nsSort').checked=N.sortByTime;$('nsTitle').value=N.title;$('nsDate').value=N.date||'';}
  function all(){design();items();times();preview();}
- function tab(name){document.querySelectorAll('#nsCard [data-ns-tab]').forEach(b=>b.classList.toggle('on',b.dataset.nsTab===name));document.querySelectorAll('#nsCard [data-ns-page]').forEach(p=>p.hidden=p.dataset.nsPage!==name);$('nsMain').hidden=name==='ttabong'||name==='carriage';if(name==='carriage')carriage();if(name==='ttabong'){$('nsTbDate').value=ttabongDay();ttabong();}}
+ function tab(name){document.querySelectorAll('#nsCard [data-ns-tab]').forEach(b=>b.classList.toggle('on',b.dataset.nsTab===name));document.querySelectorAll('#nsCard [data-ns-page]').forEach(p=>p.hidden=p.dataset.nsPage!==name);const solo=name==='ttabong'||name==='carriage';$('nsMain').hidden=solo;$('nsSubTabs').hidden=solo;if($('nsKind').value!==(solo?name:'auto'))$('nsKind').value=solo?name:'auto';if(name==='carriage')carriage();if(name==='ttabong'){$('nsTbDate').value=ttabongDay();ttabong();}}
  /** 따봉 탭: 미리보기·글자 수·경고 */
  function ttabong(){const date=$('nsTbDate').value,days=1,c=ttabongCode(date,days),len=[...c].length;
   $('nsTbToday').textContent=TTABONG_NAMES[ttabongGroup(ttabongDay())];$('nsTbCode').textContent=c;$('nsTbCount').textContent=len+' / '+LIMIT+'자';$('nsTbCount').classList.toggle('ns-over',len>LIMIT);
@@ -151,7 +151,8 @@
  async function carriage(){const box=$('nsCvPreview');if(!box)return;box.innerHTML='<p class="sub">마차 정보를 불러오는 중…</p>';cvText='';
   try{const days=await root.carriageNotice.build(),cn=root.carriageNotice;cvText=cn.code(days);const len=[...cvText].length;
    $('nsCvCode').textContent=cvText;$('nsCvCount').textContent=len+' / '+LIMIT+'자';$('nsCvCount').classList.toggle('ns-over',len>LIMIT);
-   box.innerHTML='<div style="text-align:center"><div style="font-size:120%;font-weight:700;letter-spacing:2px">이번주 길드마차 로테이션</div><div style="font-size:90%">마차장 / VIP</div>'+days.map((d,i)=>'<div style="height:.4em"></div><div style="font-size:120%;color:#328F8A;font-weight:700">'+cn.DAY_KO[i]+'('+cn.DAY_EN[i]+')</div><div>'+esc(d.leader||'미정')+' / '+esc(d.vip||'미정')+'</div>').join('')+'</div>';
+   const warn=(days.skipped||[]).length?'<p class="ns-warn">'+days.skipped.map(esc).join(', ')+' 님이 현재 길드원 명단에 없어 마차장 순번에서 건너뛰었습니다. 탈퇴했는지, 순번을 고쳐야 하는지 확인해 주세요.</p>':'';
+   box.innerHTML=warn+'<div style="text-align:center"><div style="font-size:120%;font-weight:700;letter-spacing:2px">이번주 길드마차 로테이션</div><div style="font-size:90%">마차장 / VIP</div>'+days.map((d,i)=>'<div style="height:.4em"></div><div style="font-size:120%;color:#328F8A;font-weight:700">'+cn.DAY_KO[i]+'('+cn.DAY_EN[i]+')</div><div>'+esc(d.leader||'미정')+' / '+esc(d.vip||'미정')+'</div>').join('')+'</div>';
   }catch(e){box.innerHTML='<p class="sub">마차 정보를 불러오지 못했습니다. '+esc(e&&e.message||'')+'</p>';}}
  async function copy(text){const t=typeof text==='string'?text:code(N);try{await navigator.clipboard.writeText(t);return notice('게임 코드를 복사했습니다. 게임 공지 창에 붙여 넣으세요.');}catch{/* 옛 방식 */}
   const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:-9999px';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch{ok=false;}a.remove();notice(ok?'게임 코드를 복사했습니다.':'복사하지 못했습니다. 아래 "생성된 게임 코드 보기"에서 직접 복사해 주세요.');}
@@ -162,7 +163,8 @@
   const standalone=$('noticeStandalone'),page=standalone||$('settings');if(!page){setTimeout(init,250);return;}if($('nsCard'))return;
   const card=document.createElement('div');card.className='card';card.id='nsCard';
   card.innerHTML='<h2>길드 공지 만들기</h2><p class="sub">게임 공지 창에 붙여 넣을 글을 만듭니다. 서버 번호는 게임에서 누르면 그 서버로 가는 링크(좌표 '+LINK_X+','+LINK_Y+')가 됩니다. 사이트 자료는 바꾸지 않습니다.</p>'
-   +'<div class="tr-switch ns-tabs" role="tablist"><button type="button" data-ns-tab="auto" class="on">자동 생성</button><button type="button" data-ns-tab="design">디자인</button><button type="button" data-ns-tab="time">시간 편집</button><button type="button" data-ns-tab="ttabong">따봉 서버 공지</button>'+(CARRIAGE()?'<button type="button" data-ns-tab="carriage">마차 공지</button>':'')+'</div>'
+   +'<div class="field ns-kind"><label for="nsKind">공지 종류</label><select id="nsKind"><option value="auto">직접 만들기</option><option value="ttabong">따봉 서버 공지</option>'+(CARRIAGE()?'<option value="carriage">마차 로테이션 공지</option>':'')+'</select></div>'
+   +'<div class="tr-switch ns-tabs" id="nsSubTabs" role="tablist"><button type="button" data-ns-tab="auto" class="on">자동 생성</button><button type="button" data-ns-tab="design">디자인</button><button type="button" data-ns-tab="time">시간 편집</button></div>'
    +'<div data-ns-page="auto"><div class="formgrid"><div class="field"><label for="nsTitle">공지 제목</label><input id="nsTitle"></div><div class="field"><label for="nsDate">공지 날짜 (한국 기준, 비우면 날짜 없이 \'전날\'만 표시)</label><input id="nsDate" type="date"></div></div><div class="field"><label for="nsText">공지 내용 (한 줄에 한 항목, 예: 비약쟁탈전 20:00 / 비밀퀘스트 248 249)</label><textarea id="nsText" rows="4">치즈\n비약쟁탈전 20:00\n비밀퀘스트 248 249</textarea></div>'
    +'<div class="actions"><button type="button" class="btn primary" id="nsParse">내용으로 자동 생성</button><button type="button" class="btn ghost" id="nsAdd">+ 항목 직접 추가</button></div><div id="nsItems"></div></div>'
    +'<div data-ns-page="design" hidden><div class="formgrid"><div class="field"><label for="nsD_align">전체 정렬</label><select id="nsD_align"><option value="center">가운데</option><option value="left">왼쪽</option><option value="right">오른쪽</option></select></div><div class="field"><label for="nsD_titleColor">제목 색상</label><input id="nsD_titleColor" type="color"></div></div>'
@@ -184,6 +186,8 @@
    +'<details><summary>생성된 게임 코드 보기</summary><pre class="ns-code" id="nsCode"></pre></details></div>';
   if(standalone)standalone.append(card);else page.prepend(card);
   card.querySelectorAll('[data-ns-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.nsTab));
+  // 2026-12-09 사용자 결정: 공지 종류가 늘어도 버튼이 늘지 않게 '공지 종류' 선택 칸 하나로 고릅니다.
+  $('nsKind').onchange=e=>tab(e.target.value);
   $('nsTitle').addEventListener('input',e=>{N.title=e.target.value;preview();});
   const onDate=e=>{N.date=e.target.value||'';times();preview();};$('nsDate').addEventListener('input',onDate);$('nsDate').addEventListener('change',onDate);
   $('nsParse').onclick=()=>{N.items=parse($('nsText').value);items();times();preview();};

@@ -59,7 +59,7 @@ assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00 · UTC 전날
  assert.equal(ns.ttabongDay(Date.parse('2026-12-09T15:00:00Z')),'2026-12-10','KST midnight writes the next day');
  assert.equal(ns.ttabongCode('2026-12-12',1),'<align=center>토요일 <color=#328F8A>따봉 비밀 퀘스트 서버</color>\n\n<link=500&500&298><color=#0066CC><u>298서버</u></color></link>\n<link=500&500&299><color=#0066CC><u>299서버</u></color></link>\n<link=500&500&303><color=#0066CC><u>303서버</u></color></link>\n↑원하는 서버를 누르면 이동됩니다↑\n</align>');
  assert.equal(ns.ttabongCode('2026-12-12'),ns.ttabongCode('2026-12-12',1),'one day by default');assert.ok(!ns.ttabongCode('2026-12-10').includes('금요일'));
- assert.equal(ns.ttabongCode(''),'');assert.ok(js0.includes('data-ns-tab="ttabong">따봉 서버 공지<')&&js0.includes("$('nsTbDate').value=ttabongDay()"),'opening the tab writes from the current day');}
+ assert.equal(ns.ttabongCode(''),'');assert.ok(js0.includes('<option value="ttabong">따봉 서버 공지</option>')&&js0.includes("$('nsTbDate').value=ttabongDay()"),'opening the tab writes from the current day');}
 // 4) 2026-12-09 user decision: its own page anyone can open without the admin password; the button to the guild management goes to
 //    관리설정 (#settings), which asks for the admin password as before. The page loads no site data.
 const page=fs.readFileSync('public/notice.html','utf8');

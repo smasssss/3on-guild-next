@@ -366,7 +366,7 @@ html.tr-open,html.tr-open body{overflow:hidden}
 .admin-retired{display:none!important}
 
 /* 길드 공지 만들기(관리설정) */
-.tr-switch.ns-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
+.tr-switch.ns-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}.tr-switch.ns-tabs[hidden]{display:none}.ns-kind{margin-top:10px}
 .ns-item{border:1px solid var(--hair);border-radius:12px;padding:10px;margin-top:10px;background:var(--well)}
 .ns-item input[type=color],#nsD_titleColor{min-height:40px;padding:2px}
 .ns-preview{background:#f0f0f0;color:#252525;border-radius:12px;padding:16px;overflow-wrap:anywhere;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
