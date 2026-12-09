@@ -395,4 +395,4 @@ html.site-locked .wrap{visibility:hidden}
 html.site-locked #loginCancel{display:none}
 html.site-locked .login{background:var(--bg)}
 .ns-show{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px;color:var(--muted);cursor:pointer}.ns-show input{width:18px;height:18px}
-.ns-tb-rule{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px;font-size:14px}.ns-tb-rule b{display:inline-block;min-width:130px;color:var(--muted)}.ns-warn{margin:8px 0;padding:8px 12px;border-radius:10px;border:1px solid var(--red);color:var(--red);font-weight:700}
+.ns-tb-rule{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px;font-size:14px}.ns-tb-rule b{display:inline-block;min-width:28px;color:var(--muted)}.ns-tb-rule li.sub b{min-width:0;display:inline;color:inherit}.ns-warn{margin:8px 0;padding:8px 12px;border-radius:10px;border:1px solid var(--red);color:var(--red);font-weight:700}
