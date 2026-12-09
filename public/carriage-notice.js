@@ -1,0 +1,46 @@
+/* 이번주 길드마차 로테이션 공지 (2026-12-09 사용자 요청)
+   관리 페이지의 공지 만들기 안 '마차 로테이션 공지' 탭이 씁니다. 버튼 하나로 이번 주(한국 기준 월~일) 공지를 만듭니다.
+   - 저장된 운행 기록이 있는 날: 그 기록의 마차장·VIP.
+   - 오늘·앞으로 기록이 없는 날: 마차장은 기본 순번대로, VIP는 화면의 VIP 후보 순서대로 예상해서 채웁니다(사용자: "예상으로 채워야지").
+   - 이름은 저장된 글자가 아니라 매시간 받는 최신 명단(API·.gg)의 닉네임으로 바꿔 씁니다. 저장된 기록은 바꾸지 않습니다.
+   읽기만 하며 사이트 자료(DB)는 바꾸지 않습니다. */
+(function(root){'use strict';
+ const DAY_KO=['월','화','수','목','금','토','일'],DAY_EN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ const todayKst=(now=Date.now())=>new Date(now+9*3_600_000).toISOString().slice(0,10);
+ const addDays=(d,k)=>new Date(Date.parse(d+'T00:00:00Z')+k*86_400_000).toISOString().slice(0,10);
+ /** 한국 날짜가 속한 주의 월~일 */
+ function weekOf(today){const dow=(new Date(today+'T00:00:00Z').getUTCDay()+6)%7;const mon=addDays(today,-dow);return DAY_KO.map((_,i)=>addDays(mon,i));}
+ /** 요일별 마차장·VIP. records: {날짜:{leader,vip}}, rotation: 기본 마차장 이름(순번 순서), pointer: 다음 기본 순번, queue: VIP 후보 이름(순서대로) */
+ function plan({week,today,records,rotation,pointer,queue}){
+  let p=pointer||0,q=0;
+  return week.map(date=>{const r=records[date];
+   if(r)return {date,leader:r.leader||'',vip:r.vip||'',kind:'saved'};
+   if(date<today)return {date,leader:'',vip:'',kind:'missing'};
+   const leader=rotation.length?rotation[p%rotation.length]:'';p++;
+   return {date,leader,vip:queue[q++]||'',kind:'predicted'};});
+ }
+ const clean=s=>String(s||'').replace(/[<>]/g,'').trim();
+ /** 게임에 붙여 넣을 글(2026-12-09에 쓰던 양식, 기본값 서식은 빼서 공지 칸을 아낌) */
+ function code(days,title='이번주 길드마차 로테이션'){
+  const L=[`<size=120%><cspace=2px><color=#30343B>${clean(title)}</color></cspace></size>`];
+  days.forEach((d,i)=>{L.push('<size=40%> </size>',`<size=120%><color=#328F8A>${DAY_KO[i]}(${DAY_EN[i]})</color></size>`,'<size=20%> </size>',`마차장 ${clean(d.leader)||'미정'}  /  VIP ${clean(d.vip)||'미정'}`);});
+  L[0]='<align=center>'+L[0];L.push('</align>');return L.join('\n');
+ }
+ const api={weekOf,plan,code,DAY_KO,DAY_EN};
+ if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
+
+ // ---------- 관리 페이지의 자료 모으기 ----------
+ /* global state, carriageMembers, labelOfMember, currentLabel, rotationMembers, refreshCarriageVip, carriageVipStatus, carriageVipHistory, carriageVipOrder */
+ const byId=id=>carriageMembers().find(m=>m.member_id===id);
+ const nameOfId=(id,fallback)=>{const m=id&&byId(id);return m?labelOfMember(m):currentLabel(fallback||'');};
+ /** 이번 주 공지에 쓸 요일별 마차장·VIP를 만듭니다(VIP 후보 자료는 화면과 같이 한 시간에 한 번만 받아 옴) */
+ async function build(now=Date.now()){
+  await refreshCarriageVip();
+  const today=todayKst(now),week=weekOf(today),records={};
+  for(const r of state.records||[])if(week.includes(r.date))records[r.date]={leader:currentLabel(r.leaderCanonical||r.leader),vip:r.vipMemberId?nameOfId(r.vipMemberId,r.vipCanonical||r.vip):(r.vipCanonical||r.vip?currentLabel(r.vipCanonical||r.vip):'')};
+  const rotation=rotationMembers().map(e=>nameOfId(e.memberId,e.name));
+  const queue=carriageMembers().filter(m=>m.observedToday===true).map(m=>{const status=carriageVipStatus(m);return {m,...carriageVipHistory(m,status),status};}).filter(x=>x.status.eligible).sort(carriageVipOrder).map(x=>labelOfMember(x.m));
+  return plan({week,today,records,rotation,pointer:state.pointer,queue});
+ }
+ root.carriageNotice={...api,build};
+})(typeof window!=='undefined'?window:globalThis);
