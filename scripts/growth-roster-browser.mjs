@@ -21,6 +21,8 @@ const run=(args)=>execFileSync(cli,['-s=3on-vip-'+target+'-'+mode,...args],{enco
 // encrypted evidence directory and is removed after the CLI finishes.
 const code=join(temp,'3on-vip-browser-actions-'+target+'-'+mode+'.js');
 const captureBaseline=async(page,input)=>{
+ // 2026-12-09: the 운영센터 screen asks for the admin password on entry; this read-only check marks itself so the screen is not covered.
+ await page.addInitScript(()=>{window.__3onDeployCheck=true;});
  await page.goto(input.origin+'/legacy.html',{waitUntil:'domcontentloaded',timeout:60000});
  await page.waitForFunction(()=>typeof shared!=='undefined'&&shared.ready,{timeout:60000});
  return await page.evaluate(()=>{
@@ -32,6 +34,8 @@ const actions=async(page,input,password)=>{
  let phase='LOAD';
  try{
  const require=(ok,label)=>{if(!ok)throw Error(label);};
+ // 2026-12-09: the 운영센터 screen asks for the admin password on entry; this read-only check marks itself so the screen is not covered.
+ await page.addInitScript(()=>{window.__3onDeployCheck=true;});
  await page.goto(input.origin+'/legacy.html',{waitUntil:'domcontentloaded',timeout:60000});
  await page.waitForFunction(()=>typeof shared!=='undefined'&&shared.ready&&typeof carriageVip!=='undefined'&&carriageVip.view,{timeout:60000});
  phase='PRESERVATION';

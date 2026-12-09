@@ -47,6 +47,7 @@ name: Promote roster sync to Production after a fresh Staging verification (user
 # Release 45 (user-approved 2026-12-06 "지시문 복사와 붙여넣기 칸도 같이 만들어서 적용해줘 협곡대전쪽이랑 VIP날짜 횟수 조정 기능도 해줘"): administrator tools — "AI용 지시문 복사" (a prompt carrying the current roster, for the weekly guild-war points JSON and for the 협곡대전 roster lines; the site calls no AI), a paste box for the returned JSON that goes through the existing review, and "VIP 기록 조정" (admin-only change of one member's VIP baseline date and extra count via /api/carriage/adjust, with an automatic backup; ride records untouched).
 # Release 46 (user-approved 2026-12-06 "둘 다 프로덕션에 올려줘"): the 협곡대전 1소대 management card (register a roster, download backups) moves from the 협곡대전 tab into 관리설정; 런닝머신 레이스 fits the whole belt on a wide PC screen (the front and the fall at the back were cut off; vertical view angle now follows the screen shape, phones unchanged).
 # Release 47 (user-approved 2026-12-09 "그 방식으로 해주고 순위 경고도 같이 프로덕션에 올려"): the weekly guild-war points review warns when an AI result is out of rank order, has a duplicate rank or skips ranks (the prompt now asks for the screenshot rank on every row; saving is not blocked); the 협곡대전 1소대 list follows the hourly roster when shown (current nickname, "(탈퇴)" for departed members, memos follow the person) and new registrations link by member ID; stored weekly records are not rewritten. The 마차장 rotation stays as the user edits it.
+# Release 48 (user-approved 2026-12-09 "3번은 나로 해줘 위 세가지 프로덕션에 올려줘"): 길드 공지 만들기 (a 관리설정 card and its own page notice.html anyone can open; Korean time with MSK and UTC, hours and 10-minute steps, server links at 500,500); 관리설정 as a menu of task buttons opening one page at a time, each with its own address (legacy.html?admin=<name>#settings); the whole 운영센터 screen asks for the admin password on entry (screen only, APIs unchanged; the deploy check browser is not locked). The Staging browser check opens the 자동 수집 상태 page before reading its table.
 on:
   push:
     branches: [claude/new-session-narazy]
@@ -90,6 +91,7 @@ jobs:
           npx --no-install eslint tests/admin_cleanup_regression.cjs
           npx --no-install eslint lib/vip-adjust.ts app/api/carriage/adjust/route.ts public/ops-admin-tools.js tests/admin_tools_regression.cjs
           npx --no-install eslint public/canyon-roster.js tests/canyon_roster_regression.cjs
+          npx --no-install eslint public/notice-studio.js public/admin-menu.js public/site-gate.js tests/notice_studio_regression.cjs tests/admin_menu_regression.cjs tests/site_gate_regression.cjs
           npx --no-install tsc --noEmit
           python tests/vip_release_guards.py
           python tests/weekly_release_guards.py
@@ -121,6 +123,9 @@ jobs:
           node tests/admin_cleanup_regression.cjs
           node tests/admin_tools_regression.cjs
           node tests/canyon_roster_regression.cjs
+          node tests/notice_studio_regression.cjs
+          node tests/admin_menu_regression.cjs
+          node tests/site_gate_regression.cjs
           node tests/arena_regression.cjs
           node tests/treadmill_regression.cjs
           node tests/vip_sunday_regression.cjs
