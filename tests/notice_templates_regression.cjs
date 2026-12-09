@@ -52,7 +52,18 @@ const get=async token=>(await route.GET(new Request(origin+'/api/notice',{header
  for(let i=0;i<10;i++)await call({action:'login',id:'nobody',password:'wrong-pw'},'','9.9.9.9');
  assert.equal((await call({action:'login',id:'Kiwi',password:'kiwi-pass'},'','9.9.9.9')).status,429);
  assert.ok(f.sql.prepare("SELECT COUNT(*) n FROM auth_attempts WHERE scope LIKE 'ip:%'").get().n===0,'the admin login counter is not used');
+ // 7) 2026-12-09 user decision: 공지 계정 관리 in the admin page — admins list the IDs and reset a forgotten password (that ID's logins end,
+ //    its templates stay); nobody else can, and no password value is ever listed.
+ const store=f.load('lib/store.ts'),admin='e'.repeat(64);
+ assert.equal((await call({action:'admin-users'},t1)).status,401,'a notice login is not an admin');
+ f.sql.prepare('INSERT INTO credentials VALUES(?,?,?,?,?)').run(await store.hash(admin),'password-session-v1','admin',await store.hash(f.env.ADMIN_PASSWORD_HASH),Date.now()+86400000);
+ r=await call({action:'admin-users'},admin);assert.equal(r.status,200,JSON.stringify(r.body));assert.deepEqual(r.body.accounts.map(a=>a.id),['공지쟁이','Kiwi']);
+ assert.equal(r.body.accounts[0].templates,1);assert.ok(!JSON.stringify(r.body).match(/salt|hash|secret-1/),'no password values');
+ assert.equal((await call({action:'admin-reset',id:'nobody',password:'new-pass1'},admin)).status,404);
+ r=await call({action:'admin-reset',id:'공지쟁이',password:'new-pass1'},admin);assert.equal(r.status,200);assert.equal(r.body.reset,'공지쟁이');
+ assert.equal((await get(t1)).me,null,'old logins end');assert.equal((await call({action:'login',id:'공지쟁이',password:'secret-1'},'','5.5.5.5')).status,401,'old password no longer works');
+ r=await call({action:'login',id:'공지쟁이',password:'new-pass1'},'','5.5.5.5');assert.equal(r.status,200);assert.ok(r.body.templates.some(t=>t.id===mine&&t.mine),'templates stay with the ID');
  // 6) Backups are kept for the notice document only; no other document changes
  assert.ok(f.sql.prepare("SELECT COUNT(*) n FROM backups WHERE kind='notice'").get().n>0);assert.equal(others(),before,'no other document is touched');
- console.log('PASS: 길드 공지 템플릿 — own accounts (hashed), anyone reads, maker-only edit/delete, 7-day trash, 묶음, Mon–Fri starting notices');
+ console.log('PASS: 길드 공지 템플릿 — admin password reset, own accounts (hashed), anyone reads, maker-only edit/delete, 7-day trash, 묶음, Mon–Fri starting notices');
 })().catch(e=>{console.error(e);process.exit(1);});

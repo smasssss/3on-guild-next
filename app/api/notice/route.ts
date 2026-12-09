@@ -1,5 +1,5 @@
-import { db,hash,random,response,validOrigin } from '../../../lib/store';
-import { NOTICE_KIND,LIMITS,NoticeError,emptyNotice,userKey,checkPassword,hashPassword,samePassword,tidy,addSession,saveTemplate,trashTemplate,publicView,type NoticeData } from '../../../lib/notice-templates';
+import { actor,db,hash,random,response,validOrigin } from '../../../lib/store';
+import { NOTICE_KIND,LIMITS,NoticeError,emptyNotice,accountList,resetPassword,userKey,checkPassword,hashPassword,samePassword,tidy,addSession,saveTemplate,trashTemplate,publicView,type NoticeData } from '../../../lib/notice-templates';
 export const dynamic='force-dynamic';
 // 길드 공지 템플릿(2026-12-09 사용자 결정): 누구나 보고, 각자 만든 아이디로 로그인해 저장하고, 내 것만 지웁니다.
 // 관리자 비밀번호·운영 자료와는 따로입니다(documents의 'notice' 종류만 읽고 씁니다).
@@ -49,6 +49,14 @@ export async function POST(req:Request){
     else if(!data.users[key])throw new NoticeError('아이디 또는 비밀번호가 맞지 않습니다.',401);
     addSession(data,key,tokenHash,now);});
    return response(req,{schema:'3on-notice-v1',token,...publicView(data,key)});
+  }
+  // 관리 페이지의 '공지 계정 관리'(2026-12-09 사용자 결정): 관리자만 아이디 목록을 보고 비밀번호를 초기화합니다.
+  if(action==='admin-users'||action==='admin-reset'){
+   if(!await actor(req))return response(req,{error:'관리자 인증이 필요합니다.'},401);
+   if(action==='admin-users')return response(req,{schema:'3on-notice-accounts-v1',accounts:accountList((await readNotice()).data)});
+   const key=userKey(b.id),password=checkPassword(b.password),pw=await hashPassword(password);
+   const {data}=await write(data=>resetPassword(data,key,pw));
+   return response(req,{schema:'3on-notice-accounts-v1',reset:data.users[key].name,accounts:accountList(data)});
   }
   const doc=await readNotice(),user=await userOf(req,doc.data);
   if(!user)return response(req,{error:'로그인이 필요합니다. 다시 로그인해 주세요.'},401);

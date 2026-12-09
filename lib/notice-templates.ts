@@ -222,3 +222,13 @@ export function publicView(data:NoticeData,user:string|null){
  const folders=[...new Set([...DEFAULT_FOLDERS,...live.map(t=>t.folder)])];
  return {folders,templates:live.map(show),trash:user?data.templates.filter(t=>t.deletedAt&&t.owner===user).map(show):[],me:user?data.users[user]?.name||user:null};
 }
+/** 관리자용 아이디 목록(비밀번호 값은 보내지 않음) */
+export function accountList(data:NoticeData){
+ return Object.entries(data.users).map(([key,u])=>({id:u.name,key,createdAt:u.at,templates:data.templates.filter(t=>t.owner===key&&!t.deletedAt).length,trash:data.templates.filter(t=>t.owner===key&&t.deletedAt).length,logins:Object.values(data.sessions).filter(s=>s.user===key).length}))
+  .sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+}
+/** 관리자가 비밀번호를 새로 정함: 그 아이디의 기존 로그인은 모두 끝냅니다. 템플릿은 그대로 둡니다. */
+export function resetPassword(data:NoticeData,key:string,pw:{salt:string;hash:string}){
+ const u=data.users[key];if(!u)throw new NoticeError('그 아이디를 찾지 못했습니다.',404);
+ Object.assign(u,pw);for(const [k,s] of Object.entries(data.sessions))if(s.user===key)delete data.sessions[k];return u;
+}

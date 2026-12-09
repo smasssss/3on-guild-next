@@ -51,6 +51,7 @@ name: Promote roster sync to Production after a fresh Staging verification (user
 # Release 49 (user-approved 2026-12-09 "프로덕션에 올려"): 길드 공지 만들기 has a notice date (Korean date and weekday under the title); MSK and UTC go on their own smaller line under the Korean time and carry their own date and weekday only when they fall on another day ("전날" without a date). No daylight saving applies to KST, MSK or UTC.
 # Release 50 (user-approved 2026-12-09 "그렇지 그렇지 올려야지"): 길드 공지 만들기 leaves no tags for empty fields (an empty title line or an empty item is dropped) and writes no default formats (size 100%, letter spacing 0), so the 1000-character notice box is not used up.
 # Release 51 (user-approved 2026-12-09 "프로덕션에 올려"): 길드 공지 만들기 adds a per-item "공지에 시간 넣기" checkbox; unchecking drops that item's time lines from the preview and copied code while keeping the chosen time.
+# Release 52 (user-approved 2026-12-09 "암튼 프로덕션에 올려라"): 길드 공지 만들기 — 공지 종류 선택 칸; 따봉 서버 공지 (A→B→C daily rotation from 2026-12-09 = C, next day's notice at KST midnight); 이번주 길드마차 로테이션 공지 in the admin page (saved records, the rest predicted by rotation and VIP order, departed leaders skipped with a warning, latest nicknames); 공지 템플릿 on the public notice page (own IDs with hashed passwords, maker-only edit/delete, 7-day trash, 묶음, auto-fill slots, Mon–Fri starting notices) stored in the new document kind 'notice'; 공지 계정 관리 card (admin password reset).
 on:
   push:
     branches: [claude/new-session-narazy]
@@ -94,7 +95,7 @@ jobs:
           npx --no-install eslint tests/admin_cleanup_regression.cjs
           npx --no-install eslint lib/vip-adjust.ts app/api/carriage/adjust/route.ts public/ops-admin-tools.js tests/admin_tools_regression.cjs
           npx --no-install eslint public/canyon-roster.js tests/canyon_roster_regression.cjs
-          npx --no-install eslint public/notice-studio.js public/admin-menu.js public/site-gate.js tests/notice_studio_regression.cjs tests/admin_menu_regression.cjs tests/site_gate_regression.cjs public/carriage-notice.js tests/carriage_notice_regression.cjs public/notice-templates.js lib/notice-templates.ts app/api/notice/route.ts tests/notice_templates_regression.cjs
+          npx --no-install eslint public/notice-studio.js public/admin-menu.js public/site-gate.js tests/notice_studio_regression.cjs tests/admin_menu_regression.cjs tests/site_gate_regression.cjs public/carriage-notice.js tests/carriage_notice_regression.cjs public/notice-accounts.js public/notice-templates.js lib/notice-templates.ts app/api/notice/route.ts tests/notice_templates_regression.cjs
           npx --no-install tsc --noEmit
           python tests/vip_release_guards.py
           python tests/weekly_release_guards.py

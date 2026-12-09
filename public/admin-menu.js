@@ -18,6 +18,8 @@
   {slug:'carriage-rotation',title:'로테이션 기준 설정',icon:'🔁',label:'마차장 로테이션 설정',desc:'다음 마차장 차례를 누구부터 이어 갈지 정합니다.'},
   {slug:'vip-adjust',id:'vipAdjustCard',icon:'✏️',label:'VIP 기록 변경',desc:'길드원 한 명의 마지막 VIP 날짜와 누적 횟수를 고칩니다.'},
   {slug:'vip-threshold',id:'vipThresholdCard',icon:'🎯',label:'VIP 기준 점수',desc:'VIP 대상이 되는 길드전 점수 기준을 정합니다.'},
+  // 2026-12-09 사용자 결정으로 추가(사용자가 정한 순서 뒤에 붙임)
+  {slug:'notice-accounts',id:'noticeAccountsCard',icon:'👤',label:'공지 계정 관리',desc:'공지 페이지 아이디 목록을 보고, 비밀번호를 잊은 사람의 비밀번호를 새로 정합니다.'},
  ];
  const SKIP=new Set(['settingsRetired','adminMenu','adminBack']);
  const headOf=el=>{const h=el.querySelector('h2,h3,summary');return h?h.textContent.trim().replace(/\s+/g,' '):'';};

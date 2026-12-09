@@ -4,7 +4,7 @@
 // (legacy.html?admin=<name>#settings). Cards are not removed or moved, only shown or hidden, so their existing wiring stays.
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const m={exports:{}};new Function('module',fs.readFileSync('public/admin-menu.js','utf8'))(m);const menu=m.exports;
-assert.deepEqual(menu.MENU.map(x=>x.label),['길드 공지 만들기','길드전 주간 포인트 입력','자동 수집 상태 확인','자료 백업 · 새로고침','협곡대전 전투력 입력','마차장 명단 편집','마차장 로테이션 설정','VIP 기록 변경','VIP 기준 점수'],'the names and order the user chose');
+assert.deepEqual(menu.MENU.map(x=>x.label),['길드 공지 만들기','길드전 주간 포인트 입력','자동 수집 상태 확인','자료 백업 · 새로고침','협곡대전 전투력 입력','마차장 명단 편집','마차장 로테이션 설정','VIP 기록 변경','VIP 기준 점수','공지 계정 관리'],'the names and order the user chose (공지 계정 관리 added after them on 2026-12-09)');
 assert.ok(menu.MENU.every(x=>x.desc&&x.icon&&/^[a-z-]+$/.test(x.slug)));assert.equal(new Set(menu.MENU.map(x=>x.slug)).size,menu.MENU.length,'every address is different');
 const el=(id,title,extra={})=>({id,tagName:'DIV',hasAttribute:a=>!!extra[a],querySelector:()=>title?{textContent:title}:null});
 const section={children:[el('adminMenu','관리설정'),el('adminBack',''),el('vipThresholdCard','VIP 기준 점수'),el('settingsGrowthAuto',null),el('','공유 저장소'),el('vipWeeklyPanel','길드전 주간 포인트'),el('settingsRetired','x',{hidden:1}),el('nsCard','길드 공지 만들기'),el('','로테이션 기준 설정'),el('newCard','새 설정')]};
