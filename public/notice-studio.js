@@ -47,6 +47,8 @@
  const timeText=(t,utc,date)=>timeLines(t,utc,date).join(' ');
  const ZONE_SIZE=85; // MSK·UTC 줄의 크기(본문 크기 대비 %)
  const serverList=v=>(Array.isArray(v)?v:String(v||'').split(/[\s,]+/)).map(s=>String(s).trim()).filter(s=>/^\d{3}$/.test(s));
+ /** 2026-12-09 사용자 결정: 항목마다 '공지에 시간 넣기' 체크(showTime). 끄면 고른 시간은 그대로 두고 공지에서만 뺍니다. */
+ const shownTime=it=>it.showTime===false?'':(it.time||'');
  const ordered=n=>n.sortByTime?n.items.slice().sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')):n.items;
  const clean=s=>String(s||'').replace(/[<>]/g,''); // 게임 태그가 깨지지 않게 꺾쇠는 뺌
  /** 게임에 붙여 넣을 글 */
@@ -58,7 +60,7 @@
   if(title){const t=`<color=${d.titleColor}>${title}</color>`;L.push(sz(d.titleSize,Number(d.spacing)>0?`<cspace=${d.spacing}px>${t}</cspace>`:t));}
   if(isDate(n.date))L.push(sz(d.bodySize,dayLabel(n.date)));
   for(const it of ordered(n)){
-   const name=clean(it.name).trim(),desc=clean(it.desc).trim(),sv=serverList(it.servers),times=it.time?timeLines(it.time,n.utc,n.date):[];
+   const name=clean(it.name).trim(),desc=clean(it.desc).trim(),sv=serverList(it.servers),times=shownTime(it)?timeLines(it.time,n.utc,n.date):[];
    if(!name&&!desc&&!sv.length&&!times.length)continue; // 아무것도 없는 항목은 통째로 뺌
    const a=it.align||d.align,own=a!==d.align;if(own)L.push(`</align><align=${a}>`);
    let first=true;const part=lines=>{if(first){gap(d.itemGap);first=false;}else gap(d.lineGap);L.push(...lines);};
@@ -83,8 +85,8 @@
   const d=N.design,box=$('nsPreview');if(!box)return;
   const gap=v=>`<div style="height:${v/100}em"></div>`;
   let h=`<div style="text-align:${d.align}">`+(N.title.trim()?`<div style="font-size:${d.titleSize}%;letter-spacing:${d.spacing}px;color:${esc(d.titleColor)};font-weight:700">${esc(N.title)}</div>`:'')+(isDate(N.date)?`<div style="font-size:${d.bodySize}%">${dayLabel(N.date)}</div>`:'');
-  for(const it of ordered(N)){if(!String(it.name||'').trim()&&!String(it.desc||'').trim()&&!it.time&&!serverList(it.servers).length)continue;const a=it.align||d.align;h+=gap(d.itemGap)+`<div style="text-align:${a}"><div style="font-size:${it.size||d.itemSize}%;color:${esc(it.color)};font-weight:700">${esc(it.name)}</div>`;
-   if(it.time){const [k,z]=timeLines(it.time,N.utc,N.date);h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(k)}</div>`+(z?`<div style="font-size:${Math.round(d.bodySize*ZONE_SIZE/100)}%">${esc(z)}</div>`:'');}
+  for(const it of ordered(N)){if(!String(it.name||'').trim()&&!String(it.desc||'').trim()&&!shownTime(it)&&!serverList(it.servers).length)continue;const a=it.align||d.align;h+=gap(d.itemGap)+`<div style="text-align:${a}"><div style="font-size:${it.size||d.itemSize}%;color:${esc(it.color)};font-weight:700">${esc(it.name)}</div>`;
+   if(shownTime(it)){const [k,z]=timeLines(it.time,N.utc,N.date);h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(k)}</div>`+(z?`<div style="font-size:${Math.round(d.bodySize*ZONE_SIZE/100)}%">${esc(z)}</div>`:'');}
    const sv=serverList(it.servers);if(sv.length)h+=gap(d.lineGap)+'<div>'+sv.map(s=>`<span class="ns-link">${s}서버</span>`).join(' ')+'</div>';
    if(it.desc)h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(it.desc)}</div>`;h+='</div>';}
   box.innerHTML=h+'</div>';
@@ -92,16 +94,16 @@
  }
  const HOURS=Array.from({length:24},(_,h)=>two(h)),MINS=['00','10','20','30','40','50'];
  /** 시(00~23)·분(10분 단위) 고르기. 시를 '없음'으로 두면 시간 없는 항목 */
- function timePick(t){const [h,m]=t?t.split(':'):['',''];
-  return '<div class="ns-time"><select data-t="h" aria-label="시"><option value="">시간 없음</option>'+HOURS.map(x=>'<option'+(x===h?' selected':'')+'>'+x+'</option>').join('')+'</select><span>시</span><select data-t="m" aria-label="분">'+MINS.map(x=>'<option'+(x===m?' selected':'')+'>'+x+'</option>').join('')+'</select><span>분</span></div>';}
+ function timePick(t,show=true){const [h,m]=t?t.split(':'):['',''];
+  return '<div class="ns-time"><select data-t="h" aria-label="시"><option value="">시간 없음</option>'+HOURS.map(x=>'<option'+(x===h?' selected':'')+'>'+x+'</option>').join('')+'</select><span>시</span><select data-t="m" aria-label="분">'+MINS.map(x=>'<option'+(x===m?' selected':'')+'>'+x+'</option>').join('')+'</select><span>분</span></div><label class="ns-show"><input type="checkbox" data-t="show"'+(show?' checked':'')+'> 공지에 시간 넣기</label>';}
  /** 시·분 고르기를 항목에 연결(자동 생성 탭과 시간 편집 탭이 함께 씀) */
- function bindTime(el,it,after){const h=el.querySelector('[data-t="h"]'),m=el.querySelector('[data-t="m"]');const set=()=>{it.time=h.value?h.value+':'+m.value:'';after();};h.onchange=set;m.onchange=set;}
+ function bindTime(el,it,after){const h=el.querySelector('[data-t="h"]'),m=el.querySelector('[data-t="m"]');const set=()=>{it.time=h.value?h.value+':'+m.value:'';after();};h.onchange=set;m.onchange=set;const cb=el.parentNode.querySelector('[data-t="show"]');if(cb)cb.onchange=()=>{it.showTime=cb.checked;after();};}
  function items(){
   const box=$('nsItems');if(!box)return;
   box.innerHTML=N.items.map((it,i)=>`<div class="ns-item" data-i="${i}"><div class="formgrid">
    <div class="field"><label>항목명</label><input data-k="name" value="${esc(it.name)}"></div>
    <div class="field"><label>설명 (선택)</label><input data-k="desc" value="${esc(it.desc)}"></div>
-   <div class="field"><label>시작 시간 (한국 시간)</label>${timePick(it.time)}</div>
+   <div class="field"><label>시작 시간 (한국 시간)</label>${timePick(it.time,it.showTime!==false)}</div>
    <div class="field"><label>서버 번호 (쉼표로 구분)</label><input data-k="servers" inputmode="numeric" placeholder="248, 249" value="${esc(serverList(it.servers).join(', '))}"></div>
    <div class="field"><label>항목 색상</label><input data-k="color" type="color" value="${esc(it.color)}"></div>
    <div class="field"><label>글씨 크기 % (비우면 전체 설정)</label><input data-k="size" type="number" min="60" max="200" value="${it.size??''}"></div>
@@ -112,7 +114,7 @@
   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{N.items.splice(+b.dataset.del,1);items();times();preview();});
  }
  function times(){const el=$('nsTimes');if(!el)return;const list=ordered(N);
-  el.innerHTML=list.map((it,i)=>`<li data-i="${i}"><b>${esc(it.name)}</b>${timePick(it.time)}<span class="sub">${esc(timeText(it.time,N.utc,N.date)||'시간 없음')}</span></li>`).join('')||'<li>항목이 없습니다.</li>';
+  el.innerHTML=list.map((it,i)=>`<li data-i="${i}"><b>${esc(it.name)}</b>${timePick(it.time,it.showTime!==false)}<span class="sub">${esc(!it.time?'시간 없음':it.showTime===false?'공지에서 뺌 ('+it.time+')':timeText(it.time,N.utc,N.date))}</span></li>`).join('')||'<li>항목이 없습니다.</li>';
   el.querySelectorAll('li[data-i]').forEach(li=>{const it=list[+li.dataset.i];bindTime(li.querySelector('.ns-time'),it,()=>{items();times();preview();});});}
  function design(){const d=N.design;for(const k of Object.keys(DESIGN)){const el=$('nsD_'+k);if(el)el.value=d[k];const out=$('nsV_'+k);if(out)out.textContent=d[k]+(k==='spacing'?'px':'%');}$('nsUtc').checked=N.utc;$('nsSort').checked=N.sortByTime;$('nsTitle').value=N.title;$('nsDate').value=N.date||'';}
  function all(){design();items();times();preview();}

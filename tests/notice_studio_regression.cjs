@@ -41,6 +41,11 @@ assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00 · UTC 전날
 {const e=ns.blank();e.title='  ';e.date='';e.items=[{name:'따봉서버',desc:'',time:'',servers:['289'],color:'#328F8A'},{name:'',desc:'',time:'',servers:[],color:'#111111'}];const c2=ns.code(e);
  assert.equal(c2,'<align=center><size=120%><color=#328F8A>따봉서버</color></size>\n<size=50%> </size>\n<link=500&500&289><color=#0066CC><u>289서버</u></color></link>\n</align>','no empty title line, no empty item');
  e.design.spacing=0;e.title='제목';assert.ok(!ns.code(e).includes('cspace'),'no letter-spacing tag at 0');e.items=[];e.title='';assert.equal(ns.code(e),'','nothing to paste when everything is empty');}
+// 3d) 2026-12-09 user decision: a "공지에 시간 넣기" checkbox per item; unchecked keeps the chosen time but leaves it out of the notice
+{const t=ns.blank();t.title='';t.date='2026-12-10';t.items=ns.parse('비약쟁탈전 20:00');assert.ok(ns.code(t).includes('\n20:00\n'));
+ t.items[0].showTime=false;const c3=ns.code(t);assert.ok(!c3.includes('20:00')&&!c3.includes('MSK'),'the time is left out');assert.equal(t.items[0].time,'20:00','the chosen time is kept');
+ t.items[0].name='';assert.ok(!ns.code(t).includes('<color=#8877B8>'),'an item with only a hidden time is dropped');
+ assert.ok(js0.includes('data-t="show"')&&js0.includes('공지에 시간 넣기'));}
 // 4) 2026-12-09 user decision: its own page anyone can open without the admin password; the button to the guild management goes to
 //    관리설정 (#settings), which asks for the admin password as before. The page loads no site data.
 const page=fs.readFileSync('public/notice.html','utf8');

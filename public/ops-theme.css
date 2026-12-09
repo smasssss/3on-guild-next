@@ -394,3 +394,4 @@ html.tr-open,html.tr-open body{overflow:hidden}
 html.site-locked .wrap{visibility:hidden}
 html.site-locked #loginCancel{display:none}
 html.site-locked .login{background:var(--bg)}
+.ns-show{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px;color:var(--muted);cursor:pointer}.ns-show input{width:18px;height:18px}
