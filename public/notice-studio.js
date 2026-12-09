@@ -91,7 +91,22 @@
    L.push(`${DAYS[new Date(d+'T00:00:00Z').getUTCDay()]}요일 <color=${TTABONG_COLOR}>따봉 비밀 퀘스트 서버</color>`,'',...ttabongServers(d).map(linkCode),'↑원하는 서버를 누르면 이동됩니다↑');}
   L[0]='<align=center>'+L[0];L.push('</align>');return L.join('\n');
  }
- const api={parse,code,utcOf,mskOf,snap,serverList,blank,dayLabel,timeText,timeLines,ttabongServers,ttabongGroup,ttabongDay,ttabongCode,TTABONG,LINK_X,LINK_Y,LIMIT};
+ /* 템플릿 자동 채움 칸(2026-12-09 사용자 요청): 복사할 때 아래 글자가 오늘 기준으로 바뀝니다.
+    {날짜} → 12/9(수) · {요일} → 수요일 · {시간 22:00} → KST·MSK·UTC 세 줄 · {따봉} → 오늘 따봉 서버 링크 */
+ function ttabongLines(date){return [`${DAYS[new Date(date+'T00:00:00Z').getUTCDay()]}요일 <color=${TTABONG_COLOR}>따봉 비밀 퀘스트 서버</color>`,'',...ttabongServers(date).map(linkCode),'↑원하는 서버를 누르면 이동됩니다↑'];}
+ function expand(body,now=Date.now()){const today=todayKst(now);
+  return String(body||'').replace(/\{날짜\}/g,dayLabel(today)).replace(/\{요일\}/g,DAYS[new Date(today+'T00:00:00Z').getUTCDay()]+'요일')
+   .replace(/\{시간\s*([01]?\d|2[0-3]):([0-5]\d)\}/g,(_,h,m)=>{const t=two(h)+':'+m;return ['- KST '+t,'- '+zoneText('MSK',t,-6,today),'- '+zoneText('UTC',t,-9,today)].join('\n');})
+   .replace(/\{따봉\}/g,()=>ttabongLines(today).join('\n'));}
+ /** 게임 글(서식 태그 <...> 와 [...] 둘 다)을 화면 미리보기용 HTML로 바꿉니다. 알 수 없는 글자는 그대로 보여 줍니다. */
+ function rich(text){const e=String(text||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const L='(?:&lt;|\\[)',R='(?:&gt;|\\])',col='(#[0-9A-Fa-f]{3,8}|[A-Za-z]{3,20})';
+  let h=e.replace(new RegExp(L+'color='+col+R,'g'),'<span style="color:$1">').replace(new RegExp(L+'/color'+R,'g'),'</span>')
+   .replace(new RegExp(L+'b'+R,'g'),'<b>').replace(new RegExp(L+'/b'+R,'g'),'</b>').replace(new RegExp(L+'u'+R,'g'),'<u>').replace(new RegExp(L+'/u'+R,'g'),'</u>')
+   .replace(new RegExp(L+'size=(\\d{1,3})%'+R,'g'),'<span style="font-size:$1%">').replace(new RegExp(L+'/size'+R,'g'),'</span>')
+   .replace(new RegExp(L+'link=[^\\]&]*?(?:&amp;[^\\]&]*?)*'+R,'g'),'<span class="ns-link">').replace(new RegExp(L+'/link'+R,'g'),'</span>')
+   .replace(new RegExp(L+'/?(?:align(?:=\\w+)?|cspace(?:=[\\w.]+)?)'+R,'g'),'');
+  return '<div style="text-align:'+(/^\s*(?:&lt;|\[)align=center/.test(e)?'center':/^\s*(?:&lt;|\[)align=right/.test(e)?'right':'left')+';white-space:pre-wrap">'+h+'</div>';}
+ const api={expand,rich,parse,code,utcOf,mskOf,snap,serverList,blank,dayLabel,timeText,timeLines,ttabongServers,ttabongGroup,ttabongDay,ttabongCode,TTABONG,LINK_X,LINK_Y,LIMIT};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
  root.noticeStudio=api;
 
@@ -136,7 +151,7 @@
   el.querySelectorAll('li[data-i]').forEach(li=>{const it=list[+li.dataset.i];bindTime(li.querySelector('.ns-time'),it,()=>{items();times();preview();});});}
  function design(){const d=N.design;for(const k of Object.keys(DESIGN)){const el=$('nsD_'+k);if(el)el.value=d[k];const out=$('nsV_'+k);if(out)out.textContent=d[k]+(k==='spacing'?'px':'%');}$('nsUtc').checked=N.utc;$('nsSort').checked=N.sortByTime;$('nsTitle').value=N.title;$('nsDate').value=N.date||'';}
  function all(){design();items();times();preview();}
- function tab(name){document.querySelectorAll('#nsCard [data-ns-tab]').forEach(b=>b.classList.toggle('on',b.dataset.nsTab===name));document.querySelectorAll('#nsCard [data-ns-page]').forEach(p=>p.hidden=p.dataset.nsPage!==name);const solo=name==='ttabong'||name==='carriage';$('nsMain').hidden=solo;$('nsSubTabs').hidden=solo;if($('nsKind').value!==(solo?name:'auto'))$('nsKind').value=solo?name:'auto';if(name==='carriage')carriage();if(name==='ttabong'){$('nsTbDate').value=ttabongDay();ttabong();}}
+ function tab(name){document.querySelectorAll('#nsCard [data-ns-tab]').forEach(b=>b.classList.toggle('on',b.dataset.nsTab===name));document.querySelectorAll('#nsCard [data-ns-page]').forEach(p=>p.hidden=p.dataset.nsPage!==name);const solo=name==='ttabong'||name==='carriage'||name==='tpl';$('nsMain').hidden=solo;$('nsSubTabs').hidden=solo;if($('nsKind').value!==(solo?name:'auto'))$('nsKind').value=solo?name:'auto';if(name==='carriage')carriage();if(name==='tpl')root.noticeTemplates.open();if(name==='ttabong'){$('nsTbDate').value=ttabongDay();ttabong();}}
  /** 따봉 탭: 미리보기·글자 수·경고 */
  function ttabong(){const date=$('nsTbDate').value,days=1,c=ttabongCode(date,days),len=[...c].length;
   $('nsTbToday').textContent=TTABONG_NAMES[ttabongGroup(ttabongDay())];$('nsTbCode').textContent=c;$('nsTbCount').textContent=len+' / '+LIMIT+'자';$('nsTbCount').classList.toggle('ns-over',len>LIMIT);
@@ -147,6 +162,8 @@
  /* 마차 로테이션 공지(2026-12-09 사용자 요청): 관리 페이지에서만(carriage-notice.js가 있을 때) 보입니다.
     탭을 열 때마다 최신 운행 기록·순번·VIP 후보·명단 닉네임으로 이번 주 공지를 새로 만듭니다. */
  const CARRIAGE=()=>!!(root.carriageNotice&&root.carriageNotice.build);
+ // 공지 템플릿(사이트 저장, 각자 아이디로 로그인)은 누구나 여는 공지 페이지에만 붙습니다(2026-12-09 사용자 결정).
+ const TPL=()=>!!(root.noticeTemplates&&$('noticeStandalone'));
  let cvText='';
  async function carriage(){const box=$('nsCvPreview');if(!box)return;box.innerHTML='<p class="sub">마차 정보를 불러오는 중…</p>';cvText='';
   try{const days=await root.carriageNotice.build(),cn=root.carriageNotice;cvText=cn.code(days);const len=[...cvText].length;
@@ -154,6 +171,7 @@
    const warn=(days.skipped||[]).length?'<p class="ns-warn">'+days.skipped.map(esc).join(', ')+' 님이 현재 길드원 명단에 없어 마차장 순번에서 건너뛰었습니다. 탈퇴했는지, 순번을 고쳐야 하는지 확인해 주세요.</p>':'';
    box.innerHTML=warn+'<div style="text-align:center"><div style="font-size:120%;font-weight:700;letter-spacing:2px">이번주 길드마차 로테이션</div><div style="font-size:90%">마차장 / VIP</div>'+days.map((d,i)=>'<div style="height:.4em"></div><div style="font-size:120%;color:#328F8A;font-weight:700">'+cn.DAY_KO[i]+'('+cn.DAY_EN[i]+')</div><div>'+esc(d.leader||'미정')+' / '+esc(d.vip||'미정')+'</div>').join('')+'</div>';
   }catch(e){box.innerHTML='<p class="sub">마차 정보를 불러오지 못했습니다. '+esc(e&&e.message||'')+'</p>';}}
+ api.copyText=t=>copy(t);
  async function copy(text){const t=typeof text==='string'?text:code(N);try{await navigator.clipboard.writeText(t);return notice('게임 코드를 복사했습니다. 게임 공지 창에 붙여 넣으세요.');}catch{/* 옛 방식 */}
   const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:-9999px';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch{ok=false;}a.remove();notice(ok?'게임 코드를 복사했습니다.':'복사하지 못했습니다. 아래 "생성된 게임 코드 보기"에서 직접 복사해 주세요.');}
  const slider=(k,label,min,max)=>`<div class="field"><label for="nsD_${k}">${label} <b id="nsV_${k}"></b></label><input id="nsD_${k}" type="range" min="${min}" max="${max}"></div>`;
@@ -163,7 +181,7 @@
   const standalone=$('noticeStandalone'),page=standalone||$('settings');if(!page){setTimeout(init,250);return;}if($('nsCard'))return;
   const card=document.createElement('div');card.className='card';card.id='nsCard';
   card.innerHTML='<h2>길드 공지 만들기</h2><p class="sub">게임 공지 창에 붙여 넣을 글을 만듭니다. 서버 번호는 게임에서 누르면 그 서버로 가는 링크(좌표 '+LINK_X+','+LINK_Y+')가 됩니다. 사이트 자료는 바꾸지 않습니다.</p>'
-   +'<div class="field ns-kind"><label for="nsKind">공지 종류</label><select id="nsKind"><option value="auto">직접 만들기</option><option value="ttabong">따봉 서버 공지</option>'+(CARRIAGE()?'<option value="carriage">마차 로테이션 공지</option>':'')+'</select></div>'
+   +'<div class="field ns-kind"><label for="nsKind">공지 종류</label><select id="nsKind">'+(TPL()?'<option value="tpl">템플릿 (오늘 요일 공지)</option>':'')+'<option value="auto">직접 만들기</option><option value="ttabong">따봉 서버 공지</option>'+(CARRIAGE()?'<option value="carriage">마차 로테이션 공지</option>':'')+'</select></div>'
    +'<div class="tr-switch ns-tabs" id="nsSubTabs" role="tablist"><button type="button" data-ns-tab="auto" class="on">자동 생성</button><button type="button" data-ns-tab="design">디자인</button><button type="button" data-ns-tab="time">시간 편집</button></div>'
    +'<div data-ns-page="auto"><div class="formgrid"><div class="field"><label for="nsTitle">공지 제목</label><input id="nsTitle"></div><div class="field"><label for="nsDate">공지 날짜 (한국 기준, 비우면 날짜 없이 \'전날\'만 표시)</label><input id="nsDate" type="date"></div></div><div class="field"><label for="nsText">공지 내용 (한 줄에 한 항목, 예: 비약쟁탈전 20:00 / 비밀퀘스트 248 249)</label><textarea id="nsText" rows="4">치즈\n비약쟁탈전 20:00\n비밀퀘스트 248 249</textarea></div>'
    +'<div class="actions"><button type="button" class="btn primary" id="nsParse">내용으로 자동 생성</button><button type="button" class="btn ghost" id="nsAdd">+ 항목 직접 추가</button></div><div id="nsItems"></div></div>'
@@ -181,6 +199,7 @@
    +(CARRIAGE()?'<div data-ns-page="carriage" hidden><div class="actions"><button type="button" class="btn primary" id="nsCvCopy">마차 로테이션 공지 복사</button></div>'
      +'<h3 style="margin-top:14px">미리보기 <span class="pill" id="nsCvCount"></span></h3><div class="ns-preview" id="nsCvPreview"></div>'
      +'<details><summary>생성된 게임 코드 보기</summary><pre class="ns-code" id="nsCvCode"></pre></details></div>':'')
+   +(TPL()?root.noticeTemplates.page():'')
    +'<div id="nsMain"><h3 style="margin-top:14px">실시간 미리보기 <span class="pill" id="nsCount"></span></h3><div class="ns-preview" id="nsPreview"></div><p class="sub">게임 안의 글꼴·줄바꿈과 완전히 같지는 않을 수 있습니다.</p>'
    +'<div class="actions"><button type="button" class="btn primary" id="nsCopy">게임 코드 복사</button><button type="button" class="btn ghost" id="nsSave">템플릿 저장</button><button type="button" class="btn ghost" id="nsLoad">불러오기</button></div>'
    +'<details><summary>생성된 게임 코드 보기</summary><pre class="ns-code" id="nsCode"></pre></details></div>';
@@ -199,9 +218,13 @@
   $('nsTbDate').value=ttabongDay();['input','change'].forEach(ev=>$('nsTbDate').addEventListener(ev,ttabong));
   const tbCopy=()=>{const t=ttabongCode($('nsTbDate').value||ttabongDay());copy(t);};$('nsTbCopy').onclick=tbCopy;$('nsTbCopyTop').onclick=tbCopy;
   if(CARRIAGE())$('nsCvCopy').onclick=()=>{if(!cvText)return notice('마차 정보를 아직 불러오지 못했습니다.');copy(cvText);};
-  $('nsSave').onclick=()=>{try{localStorage.setItem(STORE,JSON.stringify(N));notice('템플릿을 이 브라우저에 저장했습니다.');}catch{notice('이 브라우저에서는 저장할 수 없습니다.');}};
-  $('nsLoad').onclick=()=>{try{const t=JSON.parse(localStorage.getItem(STORE)||'null');if(!t)return notice('저장된 템플릿이 없습니다.');N={...blank(),...t,design:{...DESIGN,...(t.design||{})}};all();notice('템플릿을 불러왔습니다.');}catch{notice('템플릿을 불러오지 못했습니다.');}};
+  if(TPL()){root.noticeTemplates.bind();
+   // 공지 페이지에서는 '템플릿 저장'이 사이트 템플릿으로 저장하고(로그인 필요), '불러오기'는 템플릿 목록을 엽니다.
+   $('nsSave').onclick=()=>{tab('tpl');root.noticeTemplates.draft(N.title,code(N));};$('nsLoad').onclick=()=>tab('tpl');}
+  else $('nsSave').onclick=()=>{try{localStorage.setItem(STORE,JSON.stringify(N));notice('템플릿을 이 브라우저에 저장했습니다.');}catch{notice('이 브라우저에서는 저장할 수 없습니다.');}};
+  if(!TPL())$('nsLoad').onclick=()=>{try{const t=JSON.parse(localStorage.getItem(STORE)||'null');if(!t)return notice('저장된 템플릿이 없습니다.');N={...blank(),...t,design:{...DESIGN,...(t.design||{})}};all();notice('템플릿을 불러왔습니다.');}catch{notice('템플릿을 불러오지 못했습니다.');}};
   all();
+  if(TPL())tab('tpl');
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(typeof window!=='undefined'?window:globalThis);

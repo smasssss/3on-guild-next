@@ -396,3 +396,5 @@ html.site-locked #loginCancel{display:none}
 html.site-locked .login{background:var(--bg)}
 .ns-show{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px;color:var(--muted);cursor:pointer}.ns-show input{width:18px;height:18px}
 .ns-tb-rule{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px;font-size:14px}.ns-tb-rule b{display:inline-block;min-width:28px;color:var(--muted)}.ns-tb-rule li.sub b{min-width:0;display:inline;color:inherit}.ns-warn{margin:8px 0;padding:8px 12px;border-radius:10px;border:1px solid var(--red);color:var(--red);font-weight:700}
+/* 길드 공지 템플릿 (2026-12-09) */
+.ns-tpl-trash{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.ns-help code{background:var(--soft,rgba(0,0,0,.06));padding:1px 5px;border-radius:6px}.ns-help ul{padding-left:18px}.ns-login{margin:8px 0}

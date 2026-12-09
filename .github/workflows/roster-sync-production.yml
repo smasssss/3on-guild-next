@@ -94,7 +94,7 @@ jobs:
           npx --no-install eslint tests/admin_cleanup_regression.cjs
           npx --no-install eslint lib/vip-adjust.ts app/api/carriage/adjust/route.ts public/ops-admin-tools.js tests/admin_tools_regression.cjs
           npx --no-install eslint public/canyon-roster.js tests/canyon_roster_regression.cjs
-          npx --no-install eslint public/notice-studio.js public/admin-menu.js public/site-gate.js tests/notice_studio_regression.cjs tests/admin_menu_regression.cjs tests/site_gate_regression.cjs public/carriage-notice.js tests/carriage_notice_regression.cjs
+          npx --no-install eslint public/notice-studio.js public/admin-menu.js public/site-gate.js tests/notice_studio_regression.cjs tests/admin_menu_regression.cjs tests/site_gate_regression.cjs public/carriage-notice.js tests/carriage_notice_regression.cjs public/notice-templates.js lib/notice-templates.ts app/api/notice/route.ts tests/notice_templates_regression.cjs
           npx --no-install tsc --noEmit
           python tests/vip_release_guards.py
           python tests/weekly_release_guards.py
@@ -128,6 +128,7 @@ jobs:
           node tests/canyon_roster_regression.cjs
           node tests/notice_studio_regression.cjs
           node tests/carriage_notice_regression.cjs
+          node tests/notice_templates_regression.cjs
           node tests/admin_menu_regression.cjs
           node tests/site_gate_regression.cjs
           node tests/arena_regression.cjs
