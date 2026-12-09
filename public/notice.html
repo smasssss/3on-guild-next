@@ -7,7 +7,7 @@
 <!-- 2026-12-09 사용자 결정: 길드 공지 만들기는 관리자 비밀번호 없이 누구나 쓰는 페이지입니다.
      사이트 자료(DB)는 읽거나 바꾸지 않습니다. 길드 관리 페이지로 가는 버튼은 관리자 비밀번호를 묻는 관리설정으로 갑니다. -->
 <link rel="preload" href="/fonts/cafe24-syongsyong.woff?v=1" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/ops-theme.css?v=24">
+<link rel="stylesheet" href="/ops-theme.css?v=25">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font)}
@@ -44,6 +44,6 @@ h1{font-size:24px;margin:0 0 6px}
 // 관리 페이지에 있는 알림 대신 쓰는 짧은 안내(몇 초 뒤 사라짐)
 function showNotice(msg){const t=document.getElementById('nsToast');t.textContent=msg;t.hidden=false;clearTimeout(showNotice.timer);showNotice.timer=setTimeout(()=>{t.hidden=true;},3500);}
 </script>
-<script src="/notice-studio.js?v=6" defer></script>
+<script src="/notice-studio.js?v=7" defer></script>
 </body>
 </html>

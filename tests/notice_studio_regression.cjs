@@ -46,6 +46,17 @@ assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00 · UTC 전날
  t.items[0].showTime=false;const c3=ns.code(t);assert.ok(!c3.includes('20:00')&&!c3.includes('MSK'),'the time is left out');assert.equal(t.items[0].time,'20:00','the chosen time is kept');
  t.items[0].name='';assert.ok(!ns.code(t).includes('<color=#8877B8>'),'an item with only a hidden time is dropped');
  assert.ok(js0.includes('data-t="show"')&&js0.includes('공지에 시간 넣기'));}
+// 3e) 2026-12-09 user decision: 따봉 비밀퀘스트 서버 — day of month mod 3 picks the group (3n 298·299·303, 3n+1 289·294·300·304,
+//     3n+2 290·291·292), the day changes at 11:00 KST, the rule is confirmed only through December (January warns), the notice keeps
+//     the format the guild's notice writer used.
+{assert.deepEqual(ns.ttabongServers('2026-12-09'),['298','299','303']);assert.deepEqual(ns.ttabongServers('2026-12-10'),['289','294','300','304']);
+ assert.deepEqual(ns.ttabongServers('2026-12-11'),['290','291','292']);assert.deepEqual(ns.ttabongServers('2026-12-12'),['298','299','303']);
+ assert.equal(ns.ttabongDay(Date.parse('2026-12-10T01:59:00Z')),'2026-12-09','10:59 KST is still the day before');
+ assert.equal(ns.ttabongDay(Date.parse('2026-12-10T02:00:00Z')),'2026-12-10','11:00 KST starts the new day');
+ assert.equal(ns.ttabongUnconfirmed('2026-12-29',3),false);assert.equal(ns.ttabongUnconfirmed('2026-12-30',3),true);assert.equal(ns.ttabongUnconfirmed('2027-01-02'),true);
+ assert.equal(ns.ttabongCode('2026-12-12'),'<align=center>토요일 <color=#328F8A>따봉 비밀 퀘스트 서버</color>\n\n<link=500&500&298><color=#0066CC><u>298서버</u></color></link>\n<link=500&500&299><color=#0066CC><u>299서버</u></color></link>\n<link=500&500&303><color=#0066CC><u>303서버</u></color></link>\n↑원하는 서버를 누르면 이동됩니다↑\n</align>');
+ const three=ns.ttabongCode('2026-12-10',3);assert.ok(three.startsWith('<align=center>목요일')&&three.includes('\n\n금요일')&&three.includes('\n\n토요일')&&[...three].length<=ns.LIMIT,'three days fit in one notice');
+ assert.equal(ns.ttabongCode(''),'');assert.ok(js0.includes('data-ns-tab="ttabong"')&&js0.includes("$('nsTbDate').value=ttabongDay()"));}
 // 4) 2026-12-09 user decision: its own page anyone can open without the admin password; the button to the guild management goes to
 //    관리설정 (#settings), which asks for the admin password as before. The page loads no site data.
 const page=fs.readFileSync('public/notice.html','utf8');
