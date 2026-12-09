@@ -41,7 +41,11 @@
   return {time:two(Math.floor(r/60))+':'+two(r%60),date:moved,prev:day<0};}
  /** 다른 기준시간 표시: 한국과 날짜가 같으면 시각만, 다르면 날짜·요일(날짜를 모르면 '전날')을 붙임 */
  const zoneText=(label,t,hours,date)=>{const x=shiftAt(t,hours,date);return label+' '+(x.prev?(x.date?dayLabel(x.date)+' ':'전날 '):'')+x.time;};
- const timeText=(t,utc,date)=>t?t+(utc?' ('+zoneText('MSK',t,-6,date)+', '+zoneText('UTC',t,-9,date)+')':''):'';
+ /** 2026-12-09 사용자 결정: 한 줄에 다 쓰면 게임 공지 칸을 넘어가 보기 불편하므로, MSK·UTC는 한국 시간 아래 줄에 따로(조금 작게) 씁니다.
+     돌려주는 것: [한국 시간 줄, MSK·UTC 줄(표시를 끄면 없음)] */
+ const timeLines=(t,utc,date)=>t?[t,...(utc?['('+zoneText('MSK',t,-6,date)+' · '+zoneText('UTC',t,-9,date)+')']:[])]:[];
+ const timeText=(t,utc,date)=>timeLines(t,utc,date).join(' ');
+ const ZONE_SIZE=85; // MSK·UTC 줄의 크기(본문 크기 대비 %)
  const serverList=v=>(Array.isArray(v)?v:String(v||'').split(/[\s,]+/)).map(s=>String(s).trim()).filter(s=>/^\d{3}$/.test(s));
  const ordered=n=>n.sortByTime?n.items.slice().sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')):n.items;
  const clean=s=>String(s||'').replace(/[<>]/g,''); // 게임 태그가 깨지지 않게 꺾쇠는 뺌
@@ -52,14 +56,14 @@
   for(const it of ordered(n)){
    const a=it.align||d.align,own=a!==d.align;if(own)L.push(`</align><align=${a}>`);
    L.push(`<size=${d.itemGap}%> </size>`,`<size=${it.size||d.itemSize}%><color=${it.color}>${clean(it.name)}</color></size>`);
-   if(it.time)L.push(`<size=${d.lineGap}%> </size>`,`<size=${d.bodySize}%>${timeText(it.time,n.utc,n.date)}</size>`);
+   if(it.time){const [k,z]=timeLines(it.time,n.utc,n.date);L.push(`<size=${d.lineGap}%> </size>`,`<size=${d.bodySize}%>${k}</size>`);if(z)L.push(`<size=${Math.round(d.bodySize*ZONE_SIZE/100)}%>${z}</size>`);}
    const sv=serverList(it.servers);if(sv.length)L.push(`<size=${d.lineGap}%> </size>`,sv.map(s=>`<link=${LINK_X}&${LINK_Y}&${s}><color=#0066CC><u>${s}서버</u></color></link>`).join(' '));
    if(it.desc)L.push(`<size=${d.lineGap}%> </size>`,`<size=${d.bodySize}%>${clean(it.desc)}</size>`);
    if(own)L.push(`</align><align=${d.align}>`);
   }
   L.push('</align>');return L.join('\n');
  }
- const api={parse,code,utcOf,mskOf,snap,serverList,blank,dayLabel,timeText,LINK_X,LINK_Y,LIMIT};
+ const api={parse,code,utcOf,mskOf,snap,serverList,blank,dayLabel,timeText,timeLines,LINK_X,LINK_Y,LIMIT};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
  root.noticeStudio=api;
 
@@ -72,7 +76,7 @@
   const gap=v=>`<div style="height:${v/100}em"></div>`;
   let h=`<div style="text-align:${d.align}"><div style="font-size:${d.titleSize}%;letter-spacing:${d.spacing}px;color:${esc(d.titleColor)};font-weight:700">${esc(N.title)}</div>`+(isDate(N.date)?`<div style="font-size:${d.bodySize}%">${dayLabel(N.date)}</div>`:'');
   for(const it of ordered(N)){const a=it.align||d.align;h+=gap(d.itemGap)+`<div style="text-align:${a}"><div style="font-size:${it.size||d.itemSize}%;color:${esc(it.color)};font-weight:700">${esc(it.name)}</div>`;
-   if(it.time)h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(timeText(it.time,N.utc,N.date))}</div>`;
+   if(it.time){const [k,z]=timeLines(it.time,N.utc,N.date);h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(k)}</div>`+(z?`<div style="font-size:${Math.round(d.bodySize*ZONE_SIZE/100)}%">${esc(z)}</div>`:'');}
    const sv=serverList(it.servers);if(sv.length)h+=gap(d.lineGap)+'<div>'+sv.map(s=>`<span class="ns-link">${s}서버</span>`).join(' ')+'</div>';
    if(it.desc)h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(it.desc)}</div>`;h+='</div>';}
   box.innerHTML=h+'</div>';

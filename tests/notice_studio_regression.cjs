@@ -14,10 +14,11 @@ assert.deepEqual(ns.serverList('248, 249 12 1000 250'),['248','249','250'],'only
 const n=ns.blank();n.items=ns.parse('비약쟁탈전 20:00\n비밀퀘스트 248 249');n.title='오늘<b>의 일정';
 const c=ns.code(n),lines=c.split('\n');
 assert.equal(lines[0],'<align=center><size=120%><cspace=2px><color=#30343B>오늘b의 일정</color></cspace></size>');
-assert.ok(c.includes('<size=120%><color=#8877B8>비약쟁탈전</color></size>'));assert.ok(c.includes('<size=100%>20:00 (MSK 14:00, UTC 11:00)</size>'),'Korean time with MSK and UTC in brackets (2026-12-09 user decision)');
+assert.ok(c.includes('<size=120%><color=#8877B8>비약쟁탈전</color></size>'));// 2026-12-09 user decision: MSK and UTC go on their own (slightly smaller) line under the Korean time so the line does not overflow
+assert.ok(c.includes('<size=100%>20:00</size>\n<size=85%>(MSK 14:00 · UTC 11:00)</size>'),'Korean time, then MSK and UTC on the next line');
 assert.ok(c.includes('<link=500&500&248><color=#0066CC><u>248서버</u></color></link> <link=500&500&249><color=#0066CC><u>249서버</u></color></link>'));
 assert.ok(!c.includes('200&300'),'the coordinates are 500,500');assert.equal(lines[lines.length-1],'</align>');
-n.utc=false;assert.ok(ns.code(n).includes('<size=100%>20:00</size>'));
+n.utc=false;assert.ok(ns.code(n).includes('<size=100%>20:00</size>')&&!ns.code(n).includes('MSK'));
 n.items[0].align='left';assert.ok(ns.code(n).includes('</align><align=left>'),'an item may have its own alignment');
 n.sortByTime=true;n.items=[{name:'B',time:'21:00',servers:[],color:'#111111',desc:''},{name:'A',time:'19:00',servers:[],color:'#111111',desc:''}];assert.ok(ns.code(n).indexOf('>A<')<ns.code(n).indexOf('>B<'),'sorted by start time');
 assert.equal(ns.LIMIT,1000);
@@ -28,11 +29,11 @@ assert.match(html,/<script src="\/notice-studio\.js\?v=\d+" defer><\/script>/);a
 // 3b) 2026-12-09 user decision: a notice date (Korean date). The title is followed by the date and weekday; MSK/UTC in brackets get
 //     their own date and weekday only when they fall on another day (no daylight saving: KST, MSK since 2011 and UTC are fixed).
 assert.equal(ns.dayLabel('2026-12-10'),'12/10(목)');
-assert.equal(ns.timeText('03:00',true,'2026-12-10'),'03:00 (MSK 12/9(수) 21:00, UTC 12/9(수) 18:00)','early morning in Korea is the day before in MSK and UTC');
-assert.equal(ns.timeText('08:30',true,'2026-12-10'),'08:30 (MSK 02:30, UTC 12/9(수) 23:30)','only UTC is still the day before');
-assert.equal(ns.timeText('20:00',true,'2026-12-10'),'20:00 (MSK 14:00, UTC 11:00)','the same day shows times only');
-assert.equal(ns.timeText('03:00',true,'2027-01-01'),'03:00 (MSK 12/31(목) 21:00, UTC 12/31(목) 18:00)','across the year end');
-assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00, UTC 전날 18:00)','without a date only "전날" is shown');
+assert.equal(ns.timeText('03:00',true,'2026-12-10'),'03:00 (MSK 12/9(수) 21:00 · UTC 12/9(수) 18:00)','early morning in Korea is the day before in MSK and UTC');
+assert.equal(ns.timeText('08:30',true,'2026-12-10'),'08:30 (MSK 02:30 · UTC 12/9(수) 23:30)','only UTC is still the day before');
+assert.equal(ns.timeText('20:00',true,'2026-12-10'),'20:00 (MSK 14:00 · UTC 11:00)','the same day shows times only');
+assert.equal(ns.timeText('03:00',true,'2027-01-01'),'03:00 (MSK 12/31(목) 21:00 · UTC 12/31(목) 18:00)','across the year end');
+assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00 · UTC 전날 18:00)','without a date only "전날" is shown');
 {const d=ns.blank();assert.match(d.date,/^\d{4}-\d{2}-\d{2}$/,'today (Korean date) by default');d.date='2026-12-10';d.items=ns.parse('치즈 03:00');const L=ns.code(d).split('\n');assert.equal(L[1],'<size=100%>12/10(목)</size>');
  d.date='';assert.ok(!ns.code(d).includes('(목)'),'no date line without a date');}
 // 4) 2026-12-09 user decision: its own page anyone can open without the admin password; the button to the guild management goes to
