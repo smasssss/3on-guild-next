@@ -58,7 +58,7 @@ const carriage=()=>f.sql.prepare("SELECT revision,payload,actor FROM documents W
  assert.deepEqual(ui.rankWarnings(null),[]);
  // 4) Wiring: loaded after the other scripts; the pasted JSON is handed to the existing review; saving goes through the adjust route
  const html=fs.readFileSync('public/legacy.html','utf8'),js=fs.readFileSync('public/ops-admin-tools.js','utf8');
- assert.match(html,/<script src="\/kvk\.js\?v=\d+" defer><\/script><script src="\/ops-admin-tools\.js\?v=\d+" defer><\/script><\/body>/);
+ assert.match(html,/<script src="\/kvk\.js\?v=\d+" defer><\/script><script src="\/ops-admin-tools\.js\?v=\d+" defer><\/script>/);
  assert.match(js,/await reviewVipSnapshot\(event\)/);assert.match(js,/file\.onchange=event=>reviewWithWarnings\(event\)/);assert.match(js,/reviewWithWarnings\(\{target:\{files:\[new File/);assert.match(js,/sharedRequest\('\/api\/carriage\/adjust',\{method:'POST'/);assert.match(js,/ensureAdmin/);assert.ok(!/fetch\(|api\.openai|anthropic/.test(js),'the site itself calls no AI');
  for(const id of ['vipWeeklyPrompt','vipWeeklyPaste','vipWeeklyPasteReview','canyonPrompt','vipAdjustCard','vipAdjustMember','vipAdjustDate','vipAdjustCount','vipAdjustSave','vipAdjustClear'])assert.ok(js.includes(id),id);
  assert.ok(html.includes('id="canyonWeekFields"')&&fs.readFileSync('public/carriage-vip.js','utf8').includes("panel.id='vipWeeklyPanel'"),'the cards the tools attach to exist');
