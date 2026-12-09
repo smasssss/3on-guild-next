@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>길드 공지 만들기 · 3ON 교권보호국</title>
+<!-- 2026-12-09 사용자 결정: 길드 공지 만들기는 관리자 비밀번호 없이 누구나 쓰는 페이지입니다.
+     사이트 자료(DB)는 읽거나 바꾸지 않습니다. 길드 관리 페이지로 가는 버튼은 관리자 비밀번호를 묻는 관리설정으로 갑니다. -->
+<link rel="preload" href="/fonts/cafe24-syongsyong.woff?v=1" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/ops-theme.css?v=22">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font)}
+button,input,select,textarea{font:inherit}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 60px}
+.ns-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
+.ns-head .logo{display:grid;place-items:center;min-width:44px;height:30px;padding:0 8px;border-radius:8px;background:#cf453c;color:#fff;font-weight:900}
+.ns-head span{color:var(--muted);font-size:14px}
+.ns-head a{margin-left:auto;text-decoration:none;display:inline-flex;align-items:center}
+h1{font-size:24px;margin:0 0 6px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
+.btn.ghost{background:var(--panel)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--well);color:var(--text)}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.sub{color:var(--muted);font-size:14px;line-height:1.6}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--accent-soft);font-size:13px}
+.pb-check label{flex-direction:row;display:flex;align-items:center;gap:8px}
+#nsToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);background:#222;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;white-space:pre-line;box-shadow:0 6px 20px #0004}
+#nsToast[hidden]{display:none}
+@media(max-width:600px){.formgrid{grid-template-columns:1fr}.ns-head a{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ns-head"><span class="logo">3ON</span><span>교권보호국 · 서버 #295</span><a class="btn ghost" href="/legacy.html#settings">길드 관리 페이지 (관리자)</a></div>
+  <h1>길드 공지 만들기</h1>
+  <p class="sub">누구나 쓸 수 있습니다. 일정을 적고 "게임 코드 복사"를 눌러 게임 공지 창에 붙여 넣으세요.</p>
+  <div id="noticeStandalone"></div>
+</div>
+<div id="nsToast" role="status" hidden></div>
+<script>
+// 관리 페이지에 있는 알림 대신 쓰는 짧은 안내(몇 초 뒤 사라짐)
+function showNotice(msg){const t=document.getElementById('nsToast');t.textContent=msg;t.hidden=false;clearTimeout(showNotice.timer);showNotice.timer=setTimeout(()=>{t.hidden=true;},3500);}
+</script>
+<script src="/notice-studio.js?v=3" defer></script>
+</body>
+</html>

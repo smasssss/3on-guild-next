@@ -95,8 +95,10 @@
  async function copy(){const t=code(N);try{await navigator.clipboard.writeText(t);return notice('게임 코드를 복사했습니다. 게임 공지 창에 붙여 넣으세요.');}catch{/* 옛 방식 */}
   const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:-9999px';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch{ok=false;}a.remove();notice(ok?'게임 코드를 복사했습니다.':'복사하지 못했습니다. 아래 "생성된 게임 코드 보기"에서 직접 복사해 주세요.');}
  const slider=(k,label,min,max)=>`<div class="field"><label for="nsD_${k}">${label} <b id="nsV_${k}"></b></label><input id="nsD_${k}" type="range" min="${min}" max="${max}"></div>`;
+ // 2026-12-09 사용자 결정: 공지 만들기는 비밀번호 없이 누구나 쓰는 별도 페이지(notice.html)로도 엽니다.
+ // 그 페이지에 #noticeStandalone 자리가 있으면 거기에, 없으면 관리설정 안에 카드로 붙입니다.
  function init(){
-  const page=$('settings');if(!page){setTimeout(init,250);return;}if($('nsCard'))return;
+  const standalone=$('noticeStandalone'),page=standalone||$('settings');if(!page){setTimeout(init,250);return;}if($('nsCard'))return;
   const card=document.createElement('div');card.className='card';card.id='nsCard';
   card.innerHTML='<h2>길드 공지 만들기</h2><p class="sub">게임 공지 창에 붙여 넣을 글을 만듭니다. 서버 번호는 게임에서 누르면 그 서버로 가는 링크(좌표 '+LINK_X+','+LINK_Y+')가 됩니다. 사이트 자료는 바꾸지 않습니다.</p>'
    +'<div class="tr-switch ns-tabs" role="tablist"><button type="button" data-ns-tab="auto" class="on">자동 생성</button><button type="button" data-ns-tab="design">디자인</button><button type="button" data-ns-tab="time">시간 편집</button></div>'
@@ -109,7 +111,7 @@
    +'<h3 style="margin-top:14px">실시간 미리보기 <span class="pill" id="nsCount"></span></h3><div class="ns-preview" id="nsPreview"></div><p class="sub">게임 안의 글꼴·줄바꿈과 완전히 같지는 않을 수 있습니다.</p>'
    +'<div class="actions"><button type="button" class="btn primary" id="nsCopy">게임 코드 복사</button><button type="button" class="btn ghost" id="nsSave">템플릿 저장</button><button type="button" class="btn ghost" id="nsLoad">불러오기</button></div>'
    +'<details><summary>생성된 게임 코드 보기</summary><pre class="ns-code" id="nsCode"></pre></details>';
-  page.prepend(card);
+  if(standalone)standalone.append(card);else page.prepend(card);
   card.querySelectorAll('[data-ns-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.nsTab));
   $('nsTitle').addEventListener('input',e=>{N.title=e.target.value;preview();});
   $('nsParse').onclick=()=>{N.items=parse($('nsText').value);items();times();preview();};

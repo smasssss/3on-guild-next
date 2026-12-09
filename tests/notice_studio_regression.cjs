@@ -25,4 +25,10 @@ const js0=fs.readFileSync('public/notice-studio.js','utf8');assert.ok(js0.includ
 // 3) Wiring: loaded on the page, no site data read or written
 const html=fs.readFileSync('public/legacy.html','utf8'),js=fs.readFileSync('public/notice-studio.js','utf8');
 assert.match(html,/<script src="\/notice-studio\.js\?v=\d+" defer><\/script>/);assert.ok(!/sharedRequest|fetch\(|saveState/.test(js),'no site data is read or written');
+// 4) 2026-12-09 user decision: its own page anyone can open without the admin password; the button to the guild management goes to
+//    관리설정 (#settings), which asks for the admin password as before. The page loads no site data.
+const page=fs.readFileSync('public/notice.html','utf8');
+assert.ok(page.includes('<div id="noticeStandalone"></div>')&&/<script src="\/notice-studio\.js\?v=\d+" defer><\/script>/.test(page));
+assert.ok(page.includes('href="/legacy.html#settings"'),'the link to the guild management asks for the admin password');
+assert.ok(!/sharedRequest|fetch\(|\/api\//.test(page),'the page reads no site data');assert.ok(js.includes("standalone=$('noticeStandalone')"));
 console.log('PASS: 길드 공지 만들기 builds the game notice code (server links at 500,500), parses one item per line, sorts and shows UTC');
