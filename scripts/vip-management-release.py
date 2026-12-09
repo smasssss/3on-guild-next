@@ -35,6 +35,16 @@ class Release:
 
     def worker_api(self,path):return self.api('GET','/workers/scripts/'+self.worker+path)
 
+    def uploaded_tag(self,version,tries=8,wait=5):
+        # Read the source tag of a just-uploaded version; wait and retry only while Cloudflare has not caught up yet.
+        tag=''
+        for attempt in range(tries):
+            try:tag=self.worker_api('/versions/'+version).get('annotations',{}).get('workers/tag','')
+            except (urllib.error.HTTPError,urllib.error.URLError,AssertionError):tag=''
+            if tag==self.sha[:32] or attempt==tries-1:return tag
+            time.sleep(wait)
+        return tag
+
     def query(self,sql,params=None):
         assert sql.lstrip().upper().startswith('SELECT ')
         result=self.api('POST','/d1/database/'+self.database+'/query',{'sql':sql,'params':params or []})
@@ -269,7 +279,9 @@ class Release:
         assert len(uploaded)==1 and uploaded[0]!=before['version']
         version=uploaded[0]
         PHASE='uploaded source annotation'
-        assert self.worker_api('/versions/'+version).get('annotations',{}).get('workers/tag')==self.sha[:32]
+        # 2026-12-09: Cloudflare sometimes answers a just-uploaded version a few seconds late (404, or no tag yet), which stopped
+        # Releases 49, 52 and 53 on the first try although a rerun passed. Ask again a few times; the check itself is unchanged.
+        assert self.uploaded_tag(version)==self.sha[:32]
         self.save('uploaded.json',{'version':version,'source_sha':self.sha})
         assert self.invariant()==before['invariant'] and self.active()==before['version'],'State changed during version upload'
         PHASE='code traffic activation';self.save('deployment-started.json',{'source_sha':self.sha})

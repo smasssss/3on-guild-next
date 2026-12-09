@@ -105,4 +105,28 @@ class Guards(unittest.TestCase):
             with self.assertRaises(AssertionError):release.rollback()
         self.assertEqual(release.calls,[])
 
+class UploadedTagRetry(unittest.TestCase):
+    """2026-12-09: Cloudflare can answer a just-uploaded version a few seconds late (404 or no tag yet). The release waits and asks
+    again; the tag must still match exactly, and a wrong tag still fails."""
+    def release(self,answers):
+        r=module.Release.__new__(module.Release);r.sha='a'*40;seen=[]
+        def worker_api(path):
+            seen.append(path);x=answers.pop(0) if answers else {}
+            if isinstance(x,Exception):raise x
+            return x
+        r.worker_api=worker_api;return r,seen
+    def test_late_answer_is_waited_for(self):
+        import urllib.error
+        r,seen=self.release([urllib.error.HTTPError('u',404,'not found',None,None),{'annotations':{}},{'annotations':{'workers/tag':'a'*32}}])
+        module.time.sleep,old=(lambda s:None),module.time.sleep
+        try:self.assertEqual(r.uploaded_tag('v1'),'a'*32)
+        finally:module.time.sleep=old
+        self.assertEqual(seen,['/versions/v1']*3)
+    def test_wrong_tag_still_fails(self):
+        r,seen=self.release([{'annotations':{'workers/tag':'b'*32}}]*8)
+        module.time.sleep,old=(lambda s:None),module.time.sleep
+        try:self.assertNotEqual(r.uploaded_tag('v1'),'a'*32)
+        finally:module.time.sleep=old
+        self.assertEqual(len(seen),8,'gives up after a few tries')
+
 if __name__=='__main__':unittest.main()
