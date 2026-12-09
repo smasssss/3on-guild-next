@@ -364,3 +364,13 @@ html.tr-open,html.tr-open body{overflow:hidden}
 
 /* 2026-12-05 사용자 결정: 관리 화면에서 뺀 기능(옛 자료 병합, 백업으로 되돌리기, 기록 초기화 등). 기존 코드가 요소를 찾으므로 지우지 않고 숨깁니다. */
 .admin-retired{display:none!important}
+
+/* 길드 공지 만들기(관리설정) */
+.tr-switch.ns-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
+.ns-item{border:1px solid var(--hair);border-radius:12px;padding:10px;margin-top:10px;background:var(--well)}
+.ns-item input[type=color],#nsD_titleColor{min-height:40px;padding:2px}
+.ns-preview{background:#f0f0f0;color:#252525;border-radius:12px;padding:16px;overflow-wrap:anywhere;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+.ns-link{color:#0066cc;text-decoration:underline}
+.ns-code{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:var(--well);border:1px solid var(--hair);border-radius:10px;padding:10px;font-size:12px}
+.ns-over{color:var(--red);font-weight:700}
+.ns-times{margin:8px 0 0 1.2em}
