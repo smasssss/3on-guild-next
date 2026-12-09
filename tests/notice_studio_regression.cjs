@@ -25,6 +25,16 @@ const js0=fs.readFileSync('public/notice-studio.js','utf8');assert.ok(js0.includ
 // 3) Wiring: loaded on the page, no site data read or written
 const html=fs.readFileSync('public/legacy.html','utf8'),js=fs.readFileSync('public/notice-studio.js','utf8');
 assert.match(html,/<script src="\/notice-studio\.js\?v=\d+" defer><\/script>/);assert.ok(!/sharedRequest|fetch\(|saveState/.test(js),'no site data is read or written');
+// 3b) 2026-12-09 user decision: a notice date (Korean date). The title is followed by the date and weekday; MSK/UTC in brackets get
+//     their own date and weekday only when they fall on another day (no daylight saving: KST, MSK since 2011 and UTC are fixed).
+assert.equal(ns.dayLabel('2026-12-10'),'12/10(목)');
+assert.equal(ns.timeText('03:00',true,'2026-12-10'),'03:00 (MSK 12/9(수) 21:00, UTC 12/9(수) 18:00)','early morning in Korea is the day before in MSK and UTC');
+assert.equal(ns.timeText('08:30',true,'2026-12-10'),'08:30 (MSK 02:30, UTC 12/9(수) 23:30)','only UTC is still the day before');
+assert.equal(ns.timeText('20:00',true,'2026-12-10'),'20:00 (MSK 14:00, UTC 11:00)','the same day shows times only');
+assert.equal(ns.timeText('03:00',true,'2027-01-01'),'03:00 (MSK 12/31(목) 21:00, UTC 12/31(목) 18:00)','across the year end');
+assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00, UTC 전날 18:00)','without a date only "전날" is shown');
+{const d=ns.blank();assert.match(d.date,/^\d{4}-\d{2}-\d{2}$/,'today (Korean date) by default');d.date='2026-12-10';d.items=ns.parse('치즈 03:00');const L=ns.code(d).split('\n');assert.equal(L[1],'<size=100%>12/10(목)</size>');
+ d.date='';assert.ok(!ns.code(d).includes('(목)'),'no date line without a date');}
 // 4) 2026-12-09 user decision: its own page anyone can open without the admin password; the button to the guild management goes to
 //    관리설정 (#settings), which asks for the admin password as before. The page loads no site data.
 const page=fs.readFileSync('public/notice.html','utf8');

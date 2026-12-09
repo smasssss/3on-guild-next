@@ -11,7 +11,9 @@
  const LINK_X=500,LINK_Y=500,LIMIT=1000,STORE='3on_notice_template_v1';
  const COLORS={'치즈':'#FF4D6D','비약쟁탈전':'#8877B8','비밀퀘스트 약탈':'#328F8A','좀비포위전':'#22A699','왕성쟁탈전':'#C56FC0','서버전':'#EF4444'},OTHER='#328F8A';
  const DESIGN={align:'center',titleColor:'#30343B',titleSize:120,itemSize:120,bodySize:100,itemGap:70,lineGap:50,spacing:2};
- const blank=()=>({title:'오늘의 일정',items:[],design:{...DESIGN},utc:true,sortByTime:false});
+ // date: 공지 날짜(한국 날짜, YYYY-MM-DD). 비우면 날짜·요일 없이 '전날'만 표시합니다(2026-12-09 사용자 결정).
+ const blank=()=>({title:'오늘의 일정',date:todayKst(),items:[],design:{...DESIGN},utc:true,sortByTime:false});
+ function todayKst(now=Date.now()){return new Date(now+9*3_600_000).toISOString().slice(0,10);}
  const colorOf=name=>COLORS[name]||OTHER;
  /** 공지 내용(한 줄에 한 항목)을 항목 목록으로 나눕니다 */
  function parse(text){
@@ -29,24 +31,35 @@
  const snap=t=>{const [h,m]=String(t).split(':').map(Number);return two(h)+':'+two(Math.floor(m/10)*10);};
  const shift=(t,hours)=>{const [h,m]=t.split(':').map(Number);return two((h+hours+24)%24)+':'+two(m);};
  const utcOf=t=>shift(t,-9),mskOf=t=>shift(t,-6); // 한국 시간 -9시간, 모스크바 시간(UTC+3) = 한국 시간 -6시간
- const timeText=(t,utc)=>t?t+(utc?' (MSK '+mskOf(t)+', UTC '+utcOf(t)+')':''):'';
+ const DAYS=['일','월','화','수','목','금','토'];
+ /** 'YYYY-MM-DD' → '12/10(목)' */
+ const dayLabel=date=>{const d=new Date(date+'T00:00:00Z');return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+'('+DAYS[d.getUTCDay()]+')';};
+ const isDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+'T00:00:00Z'));
+ /** 한국 시각을 다른 기준시간으로 옮김. 돌려주는 것: {time, date(옮긴 날짜, 날짜가 없으면 null), prev(전날이면 true)} */
+ function shiftAt(t,hours,date){const [h,m]=t.split(':').map(Number),mins=h*60+m+hours*60,day=Math.floor(mins/1440),r=((mins%1440)+1440)%1440;
+  const moved=isDate(date)?new Date(Date.parse(date+'T00:00:00Z')+day*86_400_000).toISOString().slice(0,10):null;
+  return {time:two(Math.floor(r/60))+':'+two(r%60),date:moved,prev:day<0};}
+ /** 다른 기준시간 표시: 한국과 날짜가 같으면 시각만, 다르면 날짜·요일(날짜를 모르면 '전날')을 붙임 */
+ const zoneText=(label,t,hours,date)=>{const x=shiftAt(t,hours,date);return label+' '+(x.prev?(x.date?dayLabel(x.date)+' ':'전날 '):'')+x.time;};
+ const timeText=(t,utc,date)=>t?t+(utc?' ('+zoneText('MSK',t,-6,date)+', '+zoneText('UTC',t,-9,date)+')':''):'';
  const serverList=v=>(Array.isArray(v)?v:String(v||'').split(/[\s,]+/)).map(s=>String(s).trim()).filter(s=>/^\d{3}$/.test(s));
  const ordered=n=>n.sortByTime?n.items.slice().sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')):n.items;
  const clean=s=>String(s||'').replace(/[<>]/g,''); // 게임 태그가 깨지지 않게 꺾쇠는 뺌
  /** 게임에 붙여 넣을 글 */
  function code(n){
   const d=n.design,L=[`<align=${d.align}><size=${d.titleSize}%><cspace=${d.spacing}px><color=${d.titleColor}>${clean(n.title)}</color></cspace></size>`];
+  if(isDate(n.date))L.push(`<size=${d.bodySize}%>${dayLabel(n.date)}</size>`);
   for(const it of ordered(n)){
    const a=it.align||d.align,own=a!==d.align;if(own)L.push(`</align><align=${a}>`);
    L.push(`<size=${d.itemGap}%> </size>`,`<size=${it.size||d.itemSize}%><color=${it.color}>${clean(it.name)}</color></size>`);
-   if(it.time)L.push(`<size=${d.lineGap}%> </size>`,`<size=${d.bodySize}%>${timeText(it.time,n.utc)}</size>`);
+   if(it.time)L.push(`<size=${d.lineGap}%> </size>`,`<size=${d.bodySize}%>${timeText(it.time,n.utc,n.date)}</size>`);
    const sv=serverList(it.servers);if(sv.length)L.push(`<size=${d.lineGap}%> </size>`,sv.map(s=>`<link=${LINK_X}&${LINK_Y}&${s}><color=#0066CC><u>${s}서버</u></color></link>`).join(' '));
    if(it.desc)L.push(`<size=${d.lineGap}%> </size>`,`<size=${d.bodySize}%>${clean(it.desc)}</size>`);
    if(own)L.push(`</align><align=${d.align}>`);
   }
   L.push('</align>');return L.join('\n');
  }
- const api={parse,code,utcOf,mskOf,snap,serverList,blank,LINK_X,LINK_Y,LIMIT};
+ const api={parse,code,utcOf,mskOf,snap,serverList,blank,dayLabel,timeText,LINK_X,LINK_Y,LIMIT};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
  root.noticeStudio=api;
 
@@ -57,9 +70,9 @@
  function preview(){
   const d=N.design,box=$('nsPreview');if(!box)return;
   const gap=v=>`<div style="height:${v/100}em"></div>`;
-  let h=`<div style="text-align:${d.align}"><div style="font-size:${d.titleSize}%;letter-spacing:${d.spacing}px;color:${esc(d.titleColor)};font-weight:700">${esc(N.title)}</div>`;
+  let h=`<div style="text-align:${d.align}"><div style="font-size:${d.titleSize}%;letter-spacing:${d.spacing}px;color:${esc(d.titleColor)};font-weight:700">${esc(N.title)}</div>`+(isDate(N.date)?`<div style="font-size:${d.bodySize}%">${dayLabel(N.date)}</div>`:'');
   for(const it of ordered(N)){const a=it.align||d.align;h+=gap(d.itemGap)+`<div style="text-align:${a}"><div style="font-size:${it.size||d.itemSize}%;color:${esc(it.color)};font-weight:700">${esc(it.name)}</div>`;
-   if(it.time)h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(timeText(it.time,N.utc))}</div>`;
+   if(it.time)h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(timeText(it.time,N.utc,N.date))}</div>`;
    const sv=serverList(it.servers);if(sv.length)h+=gap(d.lineGap)+'<div>'+sv.map(s=>`<span class="ns-link">${s}서버</span>`).join(' ')+'</div>';
    if(it.desc)h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(it.desc)}</div>`;h+='</div>';}
   box.innerHTML=h+'</div>';
@@ -87,9 +100,9 @@
   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{N.items.splice(+b.dataset.del,1);items();times();preview();});
  }
  function times(){const el=$('nsTimes');if(!el)return;const list=ordered(N);
-  el.innerHTML=list.map((it,i)=>`<li data-i="${i}"><b>${esc(it.name)}</b>${timePick(it.time)}<span class="sub">${esc(timeText(it.time,N.utc)||'시간 없음')}</span></li>`).join('')||'<li>항목이 없습니다.</li>';
+  el.innerHTML=list.map((it,i)=>`<li data-i="${i}"><b>${esc(it.name)}</b>${timePick(it.time)}<span class="sub">${esc(timeText(it.time,N.utc,N.date)||'시간 없음')}</span></li>`).join('')||'<li>항목이 없습니다.</li>';
   el.querySelectorAll('li[data-i]').forEach(li=>{const it=list[+li.dataset.i];bindTime(li.querySelector('.ns-time'),it,()=>{items();times();preview();});});}
- function design(){const d=N.design;for(const k of Object.keys(DESIGN)){const el=$('nsD_'+k);if(el)el.value=d[k];const out=$('nsV_'+k);if(out)out.textContent=d[k]+(k==='spacing'?'px':'%');}$('nsUtc').checked=N.utc;$('nsSort').checked=N.sortByTime;$('nsTitle').value=N.title;}
+ function design(){const d=N.design;for(const k of Object.keys(DESIGN)){const el=$('nsD_'+k);if(el)el.value=d[k];const out=$('nsV_'+k);if(out)out.textContent=d[k]+(k==='spacing'?'px':'%');}$('nsUtc').checked=N.utc;$('nsSort').checked=N.sortByTime;$('nsTitle').value=N.title;$('nsDate').value=N.date||'';}
  function all(){design();items();times();preview();}
  function tab(name){document.querySelectorAll('#nsCard [data-ns-tab]').forEach(b=>b.classList.toggle('on',b.dataset.nsTab===name));document.querySelectorAll('#nsCard [data-ns-page]').forEach(p=>p.hidden=p.dataset.nsPage!==name);}
  async function copy(){const t=code(N);try{await navigator.clipboard.writeText(t);return notice('게임 코드를 복사했습니다. 게임 공지 창에 붙여 넣으세요.');}catch{/* 옛 방식 */}
@@ -102,7 +115,7 @@
   const card=document.createElement('div');card.className='card';card.id='nsCard';
   card.innerHTML='<h2>길드 공지 만들기</h2><p class="sub">게임 공지 창에 붙여 넣을 글을 만듭니다. 서버 번호는 게임에서 누르면 그 서버로 가는 링크(좌표 '+LINK_X+','+LINK_Y+')가 됩니다. 사이트 자료는 바꾸지 않습니다.</p>'
    +'<div class="tr-switch ns-tabs" role="tablist"><button type="button" data-ns-tab="auto" class="on">자동 생성</button><button type="button" data-ns-tab="design">디자인</button><button type="button" data-ns-tab="time">시간 편집</button></div>'
-   +'<div data-ns-page="auto"><div class="field"><label for="nsTitle">공지 제목</label><input id="nsTitle"></div><div class="field"><label for="nsText">공지 내용 (한 줄에 한 항목, 예: 비약쟁탈전 20:00 / 비밀퀘스트 248 249)</label><textarea id="nsText" rows="4">치즈\n비약쟁탈전 20:00\n비밀퀘스트 248 249</textarea></div>'
+   +'<div data-ns-page="auto"><div class="formgrid"><div class="field"><label for="nsTitle">공지 제목</label><input id="nsTitle"></div><div class="field"><label for="nsDate">공지 날짜 (한국 기준, 비우면 날짜 없이 \'전날\'만 표시)</label><input id="nsDate" type="date"></div></div><div class="field"><label for="nsText">공지 내용 (한 줄에 한 항목, 예: 비약쟁탈전 20:00 / 비밀퀘스트 248 249)</label><textarea id="nsText" rows="4">치즈\n비약쟁탈전 20:00\n비밀퀘스트 248 249</textarea></div>'
    +'<div class="actions"><button type="button" class="btn primary" id="nsParse">내용으로 자동 생성</button><button type="button" class="btn ghost" id="nsAdd">+ 항목 직접 추가</button></div><div id="nsItems"></div></div>'
    +'<div data-ns-page="design" hidden><div class="formgrid"><div class="field"><label for="nsD_align">전체 정렬</label><select id="nsD_align"><option value="center">가운데</option><option value="left">왼쪽</option><option value="right">오른쪽</option></select></div><div class="field"><label for="nsD_titleColor">제목 색상</label><input id="nsD_titleColor" type="color"></div></div>'
    +'<div class="formgrid">'+slider('titleSize','제목 크기',70,200)+slider('itemSize','항목 제목 크기',70,200)+slider('bodySize','본문 크기',70,160)+slider('itemGap','항목별 줄 간격',0,150)+slider('lineGap','문단 안 줄 간격',0,150)+slider('spacing','제목 자간',0,8)+'</div>'
@@ -114,6 +127,7 @@
   if(standalone)standalone.append(card);else page.prepend(card);
   card.querySelectorAll('[data-ns-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.nsTab));
   $('nsTitle').addEventListener('input',e=>{N.title=e.target.value;preview();});
+  const onDate=e=>{N.date=e.target.value||'';times();preview();};$('nsDate').addEventListener('input',onDate);$('nsDate').addEventListener('change',onDate);
   $('nsParse').onclick=()=>{N.items=parse($('nsText').value);items();times();preview();};
   $('nsAdd').onclick=()=>{N.items.push({name:'새 항목',desc:'',time:'',servers:[],color:OTHER,size:null,align:''});items();preview();};
   for(const k of Object.keys(DESIGN))$('nsD_'+k).addEventListener('input',e=>{N.design[k]=k==='align'||k==='titleColor'?e.target.value:Number(e.target.value);design();preview();});
