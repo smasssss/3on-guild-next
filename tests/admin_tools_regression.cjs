@@ -47,10 +47,19 @@ const carriage=()=>f.sql.prepare("SELECT revision,payload,actor FROM documents W
  const answer='정리했습니다.\n```json\n{"providedOn":"2026-12-05","appliesOn":"2026-12-07","coverage":"partial","rows":[{"memberId":"id-2","nickname":"화나","points":61234567}]}\n```\n[확인 필요] 없음';
  assert.deepEqual(JSON.parse(ui.extractJson(answer)).rows,[{memberId:'id-2',nickname:'화나',points:61234567}]);assert.equal(ui.extractJson('JSON 없음'),'');
  assert.equal(ui.extraFor(5,2,true),2);assert.equal(ui.extraFor(1,2,false),-1,'the total cannot go below the ride records');
+ // 3b) 2026-12-09 user request: warn before saving when an AI shifted a row (a score read from another line) or skipped people.
+ assert.ok(wp.includes('"rank":1,"memberId"')&&wp.includes('순위 번호를 "rank"로'),'the prompt asks for the screenshot rank on every row');
+ const R=(rank,nickname,points)=>({rank,memberId:'x'+rank,nickname,points});
+ assert.deepEqual(ui.rankWarnings([R(1,'a',300),R(2,'b',200),R(3,'c',100)]),[],'a clean list has no warning');
+ let w=ui.rankWarnings([R(75,'포세이돈',15540278),R(76,'Natasha21',13873390),R(85,'문도치즈',11052037),R(78,'Marflrs',10258119),R(84,'야옹이고정',6060461)]);
+ assert.ok(w.some(x=>x.includes('84위 야옹이고정')&&x.includes('85위 문도치즈')),'a score shifted from another line breaks the rank order');assert.ok(w.some(x=>x.includes(', 77, 79, 80, 81, 82, 83위')),'missing ranks are listed');
+ w=ui.rankWarnings([R(1,'a',300),R(1,'b',200)]);assert.ok(w.some(x=>x.includes('1위가 두 번')));
+ assert.deepEqual(ui.rankWarnings([{nickname:'a',points:1},{nickname:'b',points:2}]).length,1,'without ranks the given order is checked');
+ assert.deepEqual(ui.rankWarnings(null),[]);
  // 4) Wiring: loaded after the other scripts; the pasted JSON is handed to the existing review; saving goes through the adjust route
  const html=fs.readFileSync('public/legacy.html','utf8'),js=fs.readFileSync('public/ops-admin-tools.js','utf8');
  assert.match(html,/<script src="\/kvk\.js\?v=\d+" defer><\/script><script src="\/ops-admin-tools\.js\?v=\d+" defer><\/script><\/body>/);
- assert.match(js,/reviewVipSnapshot\(\{target:\{files:\[new File\(\[json\]/);assert.match(js,/sharedRequest\('\/api\/carriage\/adjust',\{method:'POST'/);assert.match(js,/ensureAdmin/);assert.ok(!/fetch\(|api\.openai|anthropic/.test(js),'the site itself calls no AI');
+ assert.match(js,/await reviewVipSnapshot\(event\)/);assert.match(js,/file\.onchange=event=>reviewWithWarnings\(event\)/);assert.match(js,/reviewWithWarnings\(\{target:\{files:\[new File/);assert.match(js,/sharedRequest\('\/api\/carriage\/adjust',\{method:'POST'/);assert.match(js,/ensureAdmin/);assert.ok(!/fetch\(|api\.openai|anthropic/.test(js),'the site itself calls no AI');
  for(const id of ['vipWeeklyPrompt','vipWeeklyPaste','vipWeeklyPasteReview','canyonPrompt','vipAdjustCard','vipAdjustMember','vipAdjustDate','vipAdjustCount','vipAdjustSave','vipAdjustClear'])assert.ok(js.includes(id),id);
  assert.ok(html.includes('id="canyonWeekFields"')&&fs.readFileSync('public/carriage-vip.js','utf8').includes("panel.id='vipWeeklyPanel'"),'the cards the tools attach to exist');
  console.log('PASS: admin tools — VIP adjustment changes only one member with a backup (admin only), prompts carry the roster and the accepted JSON shape, pasted JSON uses the existing review');

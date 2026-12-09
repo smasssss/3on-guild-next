@@ -19,12 +19,13 @@
    '   - 닉네임 끝의 ³ᴼᴺ 같은 꼬리표, 모양이 비슷한 글자(l과 I, 0과 O 등), 띄어쓰기·대소문자 차이는 같은 사람으로 봅니다.',
    '   - 같은 사람이라고 확신할 수 없으면 억지로 맞추지 말고 JSON에서 빼고, 맨 아래 [확인 필요]에 적습니다.',
    '3. 점수는 쉼표 없는 정수로 적습니다. 숫자가 잘 안 보이는 사람은 JSON에서 빼고 [확인 필요]에 적습니다.',
+   '   - 각 줄에 스크린샷의 순위 번호를 "rank"로 함께 적습니다. 순위와 점수는 반드시 같은 줄에서 읽은 것이어야 합니다(한 줄씩 밀려 적지 않도록 조심).',
    '4. 같은 사람이 여러 장에 겹쳐 나오면 한 번만 넣습니다. 스크린샷에 없는 사람은 넣지 않습니다(0점으로 채우지 않습니다).','',
    '[출력 형식]',
    '아래 모양 그대로, JSON 코드 블록 하나로 답합니다. memberId와 nickname은 반드시 [길드원 명단]에 적힌 것을 글자 하나 바꾸지 말고 그대로 씁니다.',
-   '{"providedOn":"'+providedOn+'","appliesOn":"'+appliesOn+'","coverage":"partial","rows":[{"memberId":"명단의 memberId","nickname":"명단의 nickname","points":12345678}]}',
+   '{"providedOn":"'+providedOn+'","appliesOn":"'+appliesOn+'","coverage":"partial","rows":[{"rank":1,"memberId":"명단의 memberId","nickname":"명단의 nickname","points":12345678}]}',
    '- providedOn, appliesOn, coverage 값은 위에 적힌 그대로 둡니다.',
-   '- JSON 코드 블록 뒤에 [확인 필요] 목록을 따로 적습니다(없으면 "없음").','',
+   '- JSON 코드 블록 뒤에 [확인 필요] 목록을 "순위 · 스크린샷의 닉네임 · 점수 · 이유"로 따로 적습니다(없으면 "없음"). 명단에서 나간 사람도 여기에 적습니다.','',
    '[길드원 명단] '+members.length+'명 · '+stamp(now)+' 기준 (memberId | nickname)',
    ...members.map(m=>m.memberId+' | '+m.nickname)].join('\n');
  }
@@ -46,9 +47,28 @@
  }
  /** AI 답에서 JSON 부분만 꺼냅니다(코드 블록 표시나 앞뒤 설명이 붙어 있어도 됨). 없으면 빈 글. */
  function extractJson(text){const s=String(text??''),a=s.indexOf('{'),b=s.lastIndexOf('}');return a>=0&&b>a?s.slice(a,b+1):'';}
+ /** 2026-12-09 사용자 요청: AI가 줄을 밀려 읽은 실수를 저장 전에 알려 줍니다.
+     - 순위(rank)가 있으면: 순위가 겹치는지, 순위가 높은데 점수가 더 큰지(점수가 순위대로 내려가지 않음), 비어 있는 순위가 있는지
+     - 순위가 없으면: 적힌 순서대로 점수가 내려가는지
+     돌려주는 것: 경고 문장 목록(문제가 없으면 빈 목록). 저장을 막지는 않습니다(탈퇴한 사람 때문에 순위가 비는 것은 정상일 수 있음). */
+ function rankWarnings(rows){
+  if(!Array.isArray(rows)||!rows.length)return [];
+  const fmtN=n=>Number(n).toLocaleString('ko-KR'),out=[],ranked=rows.filter(r=>Number.isSafeInteger(r&&r.rank)&&r.rank>0);
+  if(!ranked.length){
+   for(let i=1;i<rows.length;i++)if(rows[i].points>rows[i-1].points)out.push('점수가 순서대로 내려가지 않습니다: '+rows[i-1].nickname+' '+fmtN(rows[i-1].points)+'점 다음에 '+rows[i].nickname+' '+fmtN(rows[i].points)+'점');
+   return out;
+  }
+  if(ranked.length<rows.length)out.push('순위(rank)가 빠진 줄이 '+(rows.length-ranked.length)+'개 있습니다.');
+  const seen=new Map();for(const r of ranked){if(seen.has(r.rank))out.push(r.rank+'위가 두 번 들어 있습니다: '+seen.get(r.rank)+', '+r.nickname);else seen.set(r.rank,r.nickname);}
+  const sorted=ranked.slice().sort((a,b)=>a.rank-b.rank);
+  for(let i=1;i<sorted.length;i++){const a=sorted[i-1],b=sorted[i];if(b.points>a.points)out.push('점수가 순위와 맞지 않습니다: '+a.rank+'위 '+a.nickname+' '+fmtN(a.points)+'점보다 '+b.rank+'위 '+b.nickname+' '+fmtN(b.points)+'점이 더 큽니다. 줄이 밀렸는지 스크린샷과 대조해 주세요.');}
+  const max=sorted[sorted.length-1].rank,missing=[];for(let k=1;k<=max;k++)if(!seen.has(k))missing.push(k);
+  if(missing.length)out.push('들어가지 않은 순위: '+missing.join(', ')+'위 ('+missing.length+'명). 명단에서 나간 사람이거나 AI가 빠뜨린 사람입니다. AI의 [확인 필요] 목록과 맞는지 확인해 주세요.');
+  return out;
+ }
  /** 누적 횟수를 total 로 맞추려면 운행 기록 밖에서 더해 줄 횟수가 얼마여야 하는지. 음수면 그만큼은 줄일 수 없다는 뜻. */
  const extraFor=(total,rides,hasBaseline)=>total-rides-(hasBaseline?1:0);
- const tools={weeklyDates,weeklyPrompt,canyonPrompt,extractJson,extraFor};
+ const tools={weeklyDates,weeklyPrompt,canyonPrompt,extractJson,extraFor,rankWarnings};
  if(typeof module!=='undefined'&&module.exports){module.exports=tools;return;}
  root.opsAdminTools=tools;
 
@@ -74,11 +94,19 @@
    +'<div class="field"><label for="vipWeeklyPaste">AI가 준 JSON 붙여넣기</label><textarea id="vipWeeklyPaste" rows="4" spellcheck="false" placeholder="{&quot;providedOn&quot;: … }"></textarea></div>'
    +'<div class="actions"><button type="button" class="btn ghost" id="vipWeeklyPasteReview">붙여넣은 내용 검토</button></div>');
   $('vipWeeklyPrompt').onclick=()=>copyPrompt(weeklyPrompt);
+  const file=$('vipWeeklyFile');if(file&&typeof reviewVipSnapshot==='function')file.onchange=event=>reviewWithWarnings(event);
   // 붙여넣은 글은 파일을 고른 것과 똑같이 기존 검토 기능으로 넘깁니다(검토 규칙은 한 곳에만 둠)
   $('vipWeeklyPasteReview').onclick=()=>{const json=extractJson($('vipWeeklyPaste').value);if(!json)return notice('붙여넣은 내용에서 JSON을 찾지 못했습니다. AI가 준 { … } 부분을 통째로 붙여 넣어 주세요.');
    if(typeof reviewVipSnapshot!=='function')return notice('검토 기능을 불러오지 못했습니다. 새로 고침한 뒤 다시 시도해 주세요.');
-   reviewVipSnapshot({target:{files:[new File([json],'붙여넣기.json',{type:'application/json'})]}});};
+   reviewWithWarnings({target:{files:[new File([json],'붙여넣기.json',{type:'application/json'})]}});};
   return true;
+ }
+ async function reviewWithWarnings(event){
+  const f=event&&event.target&&event.target.files&&event.target.files[0];let text='';try{text=f?await f.text():'';}catch{text='';}
+  await reviewVipSnapshot(event);
+  let rows=null;try{rows=JSON.parse(text).rows;}catch{rows=null;}
+  const warn=rankWarnings(rows),preview=$('vipWeeklyPreview');
+  if(warn.length&&preview&&!$('vipWeeklySave').disabled)preview.textContent='⚠ 저장 전에 확인하세요\n- '+warn.join('\n- ')+'\n\n'+preview.textContent;
  }
  function initCanyon(){
   const box=$('canyonWeekFields');if(!box||$('canyonPrompt'))return !!box;
