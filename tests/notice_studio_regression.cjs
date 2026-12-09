@@ -73,6 +73,8 @@ assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00 · UTC 전날
 {const tp=fs.readFileSync('public/notice-templates.js','utf8'),css=fs.readFileSync('public/ops-theme.css','utf8');
  assert.ok(js0.includes('id="nsTplAccount"')&&tp.includes('id="nsTplLoginOpen"')&&tp.includes("className='ns-modal'")&&tp.includes('id="nsTplEditOpen"')&&tp.includes('class="ns-guide"'));
  assert.ok(tp.includes('autocomplete="username"')&&tp.includes('autocomplete="current-password"'),'phones can offer to save and fill the password');
+ assert.ok(!tp.includes('confirm(')&&tp.includes('한 번 더 누르세요'),'deleting is confirmed on the page (phone and in-app browsers may block confirm windows)');
+ assert.ok(tp.indexOf('for="nsTplFolderIn"')<tp.indexOf('for="nsTplTitle"'),'묶음 comes before 템플릿 이름, the same order as the pickers above');
  assert.ok(/\.ns-tpl-edit input,\.ns-tpl-edit textarea\{border:2px solid #E11D48/.test(css),'red borders on the edit fields');}
 // 4) 2026-12-09 user decision: its own page anyone can open without the admin password; the button to the guild management goes to
 //    관리설정 (#settings), which asks for the admin password as before. The page loads no site data.

@@ -33,7 +33,7 @@
    $('nsLoginClose').onclick=()=>loginBox(false);m.addEventListener('click',e=>{if(e.target===m)loginBox(false);});
    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden)loginBox(false);});}
   m.hidden=!show;const w=$('nsLoginWhy');w.hidden=!why;w.textContent=why||'';if(show)setTimeout(()=>$('nsTplId').focus(),0);}
- async function run(body,done,before){try{const j=await api(body);if(before)before();take(j);if(j.saved)sel={folder:(V.templates.find(t=>t.id===j.saved)||{}).folder||sel.folder,id:j.saved};else if(!current())pickDefault();render();if(done)say(done);}catch(e){say(e.message);}}
+ async function run(body,done,before){try{const j=await api(body);if(before)before();take(j);const focus=j.saved||(body.action==='restore'?body.id:'');if(focus)sel={folder:(V.templates.find(t=>t.id===focus)||{}).folder||sel.folder,id:focus};else if(!current()){if(V.folders.includes(sel.folder))sel.id='';else pickDefault();}render();if(done)say(done);}catch(e){say(e.message);}}
  function lists(){const fs=$('nsTplFolder'),ps=$('nsTplPick');if(!fs)return;
   fs.innerHTML=V.folders.map(f=>'<option'+(f===sel.folder?' selected':'')+'>'+esc(f)+'</option>').join('');
   const inFolder=V.templates.filter(t=>t.folder===sel.folder);if(!inFolder.some(t=>t.id===sel.id))sel.id=inFolder[0]?inFolder[0].id:'';
@@ -54,9 +54,9 @@
   +'<div class="actions"><button type="button" class="btn primary" id="nsTplCopy">공지 복사</button></div>'
   +'<h3 style="margin-top:14px">미리보기 <span class="pill" id="nsTplCount"></span></h3><div class="ns-preview" id="nsTplPreview"></div><p class="sub" id="nsTplWho"></p>'
   +'<div class="actions"><button type="button" class="btn primary ns-big" id="nsTplEditOpen">✏️ 고치기 · 새로 저장</button></div>'
-  +'<div class="ns-tpl-edit" id="nsTplEditBox" hidden><p class="ns-guide">✏️ <b>템플릿 이름</b>과 <b>묶음</b>을 원하는 대로 적어서 저장할 수 있어요.<br>묶음 칸에 새 이름을 적으면 <b>새 묶음</b>이 만들어집니다. 내용을 고친 뒤 아래 버튼을 누르세요.</p>'
-  +'<div class="formgrid"><div class="field"><label for="nsTplTitle">템플릿 이름</label><input id="nsTplTitle" maxlength="40"></div>'
-  +'<div class="field"><label for="nsTplFolderIn">묶음 (새 이름을 적으면 새 묶음)</label><input id="nsTplFolderIn" list="nsTplFolders" maxlength="20"><datalist id="nsTplFolders"></datalist></div></div>'
+  +'<div class="ns-tpl-edit" id="nsTplEditBox" hidden><p class="ns-guide">✏️ <b>묶음</b>과 <b>템플릿 이름</b>을 원하는 대로 적어서 저장할 수 있어요.<br>묶음 칸에 새 이름을 적으면 <b>새 묶음</b>이 만들어집니다. 내용을 고친 뒤 아래 버튼을 누르세요.</p>'
+  +'<div class="formgrid"><div class="field"><label for="nsTplFolderIn">묶음 (새 이름을 적으면 새 묶음)</label><input id="nsTplFolderIn" list="nsTplFolders" maxlength="20"><datalist id="nsTplFolders"></datalist></div>'
+  +'<div class="field"><label for="nsTplTitle">템플릿 이름</label><input id="nsTplTitle" maxlength="40"></div></div>'
   +'<div class="field"><label for="nsTplBody">내용 (게임 공지에 붙일 글 그대로)</label><textarea id="nsTplBody" rows="12"></textarea></div>'
   +'<p class="sub" id="nsTplLoginHint">저장하려면 로그인이 필요합니다(저장 버튼을 누르면 로그인 창이 뜹니다).</p>'
   +'<div class="actions"><button type="button" class="btn primary" id="nsTplNew">💾 새로 저장</button><button type="button" class="btn primary" id="nsTplUpdate">💾 고친 내용 저장</button><button type="button" class="btn ghost" id="nsTplDelete">삭제 (휴지통으로)</button></div></div>'
@@ -75,7 +75,13 @@
   const need=()=>{if(V.me)return false;loginBox(true,'템플릿을 저장하려면 로그인이 필요합니다. 처음이면 "새 아이디 만들기"를 누르세요.');return true;};
   $('nsTplNew').onclick=()=>need()||run({action:'save',template:form()},'새 템플릿으로 저장했습니다.',()=>{editing=null;});
   $('nsTplUpdate').onclick=()=>{const t=current();if(t)run({action:'save',id:t.id,template:form()},'고친 내용을 저장했습니다.');};
-  $('nsTplDelete').onclick=()=>{const t=current();if(t&&confirm('"'+t.title+'" 템플릿을 휴지통으로 옮길까요? 7일 안에 되살릴 수 있습니다.'))run({action:'delete',id:t.id},'휴지통으로 옮겼습니다.');};
+  /* 2026-12-09: 휴대폰·앱 안 브라우저는 확인 창(confirm)을 막기도 해서, 페이지 안에서 '한 번 더 누르기'로 확인합니다.
+     지우면 편집 칸을 닫고 목록에서 바로 빠지며, 휴지통 칸을 열어 보여 줍니다. */
+  let armed=null;const del=$('nsTplDelete'),delText=del.textContent;
+  del.onclick=()=>{const t=current();if(!t)return;
+   if(armed!==t.id){armed=t.id;del.textContent='정말 휴지통으로? 한 번 더 누르세요';setTimeout(()=>{if(armed===t.id){armed=null;del.textContent=delText;}},4000);return;}
+   armed=null;del.textContent=delText;
+   run({action:'delete',id:t.id},'"'+t.title+'" 템플릿을 휴지통으로 옮겼습니다. 7일 안에 되살릴 수 있습니다.',()=>{const b=$('nsTplEditBox');if(!b.hidden)$('nsTplEditOpen').click();$('nsTplTrashBox').open=true;});};
  }
  /** '직접 만들기'의 템플릿 저장: 만든 글을 새 템플릿 입력칸에 채워 줍니다 */
  function draft(title,body){editing={title:title||'새 템플릿',folder:sel.folder||'상시 사용',body};open().then(()=>{editor();const d=$('nsTplEditBox');if(d&&d.hidden)$('nsTplEditOpen').click();});}
