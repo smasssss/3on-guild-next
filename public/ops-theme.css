@@ -399,3 +399,11 @@ html.site-locked .login{background:var(--bg)}
 /* 길드 공지 템플릿 (2026-12-09) */
 .ns-tpl-trash{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.ns-help code{background:var(--soft,rgba(0,0,0,.06));padding:1px 5px;border-radius:6px}.ns-help ul{padding-left:18px}.ns-login{margin:8px 0}
 .na-table{width:100%;border-collapse:collapse;font-size:14px}.na-table th,.na-table td{padding:6px 4px;border-bottom:1px solid var(--line,rgba(0,0,0,.1));text-align:left}
+/* 2026-12-09 사용자 결정: 공지 템플릿의 로그인·저장 버튼과 입력 칸을 눈에 띄게 */
+.ns-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.ns-head h2{margin:0}.ns-account{display:flex;align-items:center;gap:8px}.ns-me{font-size:14px}
+.ns-head-btn{min-height:40px;padding:8px 16px;font-size:15px}.ns-big{width:100%;min-height:48px;font-size:17px}
+.ns-modal{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}.ns-modal[hidden]{display:none}
+.ns-modal-box{background:var(--card,#fff);color:var(--ink,#222);border-radius:18px;padding:18px;width:min(420px,100%);box-shadow:0 12px 40px rgba(0,0,0,.3)}.ns-modal-box h3{margin:0 0 8px}
+.ns-guide{margin:10px 0;padding:12px 14px;border-radius:12px;background:#FFF1F2;border:2px solid #E11D48;color:#9F1239;font-size:15px;line-height:1.55}
+.ns-tpl-edit{margin-top:8px}.ns-tpl-edit input,.ns-tpl-edit textarea{border:2px solid #E11D48!important;box-shadow:0 0 0 3px rgba(225,29,72,.12)}
+.ns-fold{margin-top:10px}.ns-fold>summary{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;border:2px solid var(--line,rgba(0,0,0,.15));font-weight:700;cursor:pointer;background:var(--soft,rgba(0,0,0,.03))}

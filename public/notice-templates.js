@@ -16,15 +16,23 @@
  function take(j){V={folders:j.folders||[],templates:j.templates||[],trash:j.trash||[],me:j.me||null};if(j.token)token.set(j.token);if(j.me===null&&token.get()&&!j.token)token.set('');}
  function pickDefault(){const today=DAYS[new Date(Date.now()+9*3_600_000).getUTCDay()]+'요일';
   const t=V.templates.find(x=>x.folder==='요일 공지'&&x.title.includes(today))||V.templates[0];sel={folder:t?t.folder:(V.folders[0]||''),id:t?t.id:''};}
+ /* 2026-12-09 사용자 결정: 로그인은 카드 제목 옆의 눈에 띄는 버튼으로, 누르면 가운데 팝업 창에서 로그인·새 아이디 만들기 */
  function account(){const box=$('nsTplAccount');if(!box)return;
-  if(V.me){box.innerHTML='<p class="sub"><b>'+esc(V.me)+'</b> 님 로그인 중 · <button type="button" class="btn ghost" id="nsTplLogout">로그아웃</button></p>';$('nsTplLogout').onclick=()=>run({action:'logout'},'로그아웃했습니다.',()=>token.set(''));return;}
-  box.innerHTML='<details class="ns-login"><summary>로그인 · 새 아이디 만들기 (저장하려면 필요)</summary><form id="nsTplLogin" autocomplete="on">'
-   +'<div class="formgrid"><div class="field"><label for="nsTplId">아이디</label><input id="nsTplId" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required></div>'
-   +'<div class="field"><label for="nsTplPw">비밀번호 (6자 이상)</label><input id="nsTplPw" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="100" required></div></div>'
-   +'<div class="actions"><button type="submit" class="btn primary">로그인</button><button type="button" class="btn ghost" id="nsTplSignup">새 아이디 만들기</button></div>'
-   +'<p class="sub">보기·복사는 로그인 없이 됩니다. 휴대폰이 비밀번호를 저장할지 물으면 저장해 두세요. 다음부터 지문·얼굴로 채워집니다. 다른 사이트에서 쓰는 비밀번호는 쓰지 마세요. 카카오톡 안에서 열면 저장이 안 될 수 있으니 크롬·사파리로 여세요.</p></form></details>';
-  const go=action=>{const id=$('nsTplId').value.trim(),password=$('nsTplPw').value;if(action==='signup')$('nsTplPw').setAttribute('autocomplete','new-password');run({action,id,password},action==='signup'?'새 아이디를 만들고 로그인했습니다.':'로그인했습니다.');};
-  $('nsTplLogin').onsubmit=e=>{e.preventDefault();go('login');};$('nsTplSignup').onclick=()=>{if($('nsTplLogin').reportValidity())go('signup');};}
+  if(V.me){box.innerHTML='<span class="ns-me"><b>'+esc(V.me)+'</b> 님</span><button type="button" class="btn ghost ns-head-btn" id="nsTplLogout">로그아웃</button>';$('nsTplLogout').onclick=()=>run({action:'logout'},'로그아웃했습니다.',()=>token.set(''));return;}
+  box.innerHTML='<button type="button" class="btn primary ns-head-btn" id="nsTplLoginOpen">🔑 로그인</button>';$('nsTplLoginOpen').onclick=()=>loginBox(true);}
+ function loginBox(show,why){let m=$('nsLoginModal');
+  if(!m){m=document.createElement('div');m.id='nsLoginModal';m.className='ns-modal';m.hidden=true;
+   m.innerHTML='<div class="ns-modal-box" role="dialog" aria-modal="true" aria-labelledby="nsLoginTitle"><h3 id="nsLoginTitle">로그인</h3><p class="ns-guide" id="nsLoginWhy" hidden></p><form id="nsTplLogin" autocomplete="on">'
+    +'<div class="field"><label for="nsTplId">아이디</label><input id="nsTplId" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required></div>'
+    +'<div class="field"><label for="nsTplPw">비밀번호 (6자 이상)</label><input id="nsTplPw" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="100" required></div>'
+    +'<div class="actions"><button type="submit" class="btn primary">로그인</button><button type="button" class="btn ghost" id="nsTplSignup">새 아이디 만들기</button><button type="button" class="btn ghost" id="nsLoginClose">닫기</button></div>'
+    +'<p class="sub">처음이면 아이디와 비밀번호를 적고 "새 아이디 만들기"를 누르세요. 휴대폰이 비밀번호를 저장할지 물으면 저장해 두면 다음부터 지문·얼굴로 채워집니다. 다른 사이트에서 쓰는 비밀번호는 쓰지 마세요. 카카오톡 안에서 열면 저장이 안 될 수 있으니 크롬·사파리로 여세요. 비밀번호를 잊으면 관리자에게 말해 주세요.</p></form></div>';
+   document.body.append(m);
+   const go=action=>{const id=$('nsTplId').value.trim(),password=$('nsTplPw').value;if(action==='signup')$('nsTplPw').setAttribute('autocomplete','new-password');run({action,id,password},action==='signup'?'새 아이디를 만들고 로그인했습니다.':'로그인했습니다.',()=>loginBox(false));};
+   $('nsTplLogin').onsubmit=e=>{e.preventDefault();go('login');};$('nsTplSignup').onclick=()=>{if($('nsTplLogin').reportValidity())go('signup');};
+   $('nsLoginClose').onclick=()=>loginBox(false);m.addEventListener('click',e=>{if(e.target===m)loginBox(false);});
+   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden)loginBox(false);});}
+  m.hidden=!show;const w=$('nsLoginWhy');w.hidden=!why;w.textContent=why||'';if(show)setTimeout(()=>$('nsTplId').focus(),0);}
  async function run(body,done,before){try{const j=await api(body);if(before)before();take(j);if(j.saved)sel={folder:(V.templates.find(t=>t.id===j.saved)||{}).folder||sel.folder,id:j.saved};else if(!current())pickDefault();render();if(done)say(done);}catch(e){say(e.message);}}
  function lists(){const fs=$('nsTplFolder'),ps=$('nsTplPick');if(!fs)return;
   fs.innerHTML=V.folders.map(f=>'<option'+(f===sel.folder?' selected':'')+'>'+esc(f)+'</option>').join('');
@@ -41,31 +49,35 @@
   ul.querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>run({action:'restore',id:b.dataset.restore},'되살렸습니다.'));}
  function render(){account();lists();preview();editor();trash();}
  const form=()=>({title:$('nsTplTitle').value,folder:$('nsTplFolderIn').value,body:$('nsTplBody').value});
- function page(){return '<div data-ns-page="tpl" hidden><div id="nsTplAccount"></div>'
+ function page(){return '<div data-ns-page="tpl" hidden>'
   +'<div class="formgrid"><div class="field"><label for="nsTplFolder">묶음</label><select id="nsTplFolder"></select></div><div class="field"><label for="nsTplPick">템플릿</label><select id="nsTplPick"></select></div></div>'
   +'<div class="actions"><button type="button" class="btn primary" id="nsTplCopy">공지 복사</button></div>'
   +'<h3 style="margin-top:14px">미리보기 <span class="pill" id="nsTplCount"></span></h3><div class="ns-preview" id="nsTplPreview"></div><p class="sub" id="nsTplWho"></p>'
-  +'<details id="nsTplEditBox"><summary>고치기 · 새로 저장</summary><div class="formgrid"><div class="field"><label for="nsTplTitle">템플릿 이름</label><input id="nsTplTitle" maxlength="40"></div>'
+  +'<div class="actions"><button type="button" class="btn primary ns-big" id="nsTplEditOpen">✏️ 고치기 · 새로 저장</button></div>'
+  +'<div class="ns-tpl-edit" id="nsTplEditBox" hidden><p class="ns-guide">✏️ <b>템플릿 이름</b>과 <b>묶음</b>을 원하는 대로 적어서 저장할 수 있어요.<br>묶음 칸에 새 이름을 적으면 <b>새 묶음</b>이 만들어집니다. 내용을 고친 뒤 아래 버튼을 누르세요.</p>'
+  +'<div class="formgrid"><div class="field"><label for="nsTplTitle">템플릿 이름</label><input id="nsTplTitle" maxlength="40"></div>'
   +'<div class="field"><label for="nsTplFolderIn">묶음 (새 이름을 적으면 새 묶음)</label><input id="nsTplFolderIn" list="nsTplFolders" maxlength="20"><datalist id="nsTplFolders"></datalist></div></div>'
   +'<div class="field"><label for="nsTplBody">내용 (게임 공지에 붙일 글 그대로)</label><textarea id="nsTplBody" rows="12"></textarea></div>'
-  +'<p class="sub" id="nsTplLoginHint">저장하려면 위에서 로그인하세요.</p>'
-  +'<div class="actions"><button type="button" class="btn primary" id="nsTplNew">새로 저장</button><button type="button" class="btn ghost" id="nsTplUpdate">고친 내용 저장</button><button type="button" class="btn ghost" id="nsTplDelete">삭제 (휴지통으로)</button></div></details>'
-  +'<details id="nsTplTrashBox"><summary>휴지통 (지운 지 7일까지 되살릴 수 있음)</summary><ul class="ns-tpl-trash" id="nsTplTrash"></ul></details>'
-  +'<details><summary>자동 채움 칸 사용법</summary><div class="sub ns-help"><p>템플릿 내용에 아래 글자를 적어 두면, 미리보기와 복사할 때 <b>오늘 기준</b>으로 자동으로 바뀝니다.</p><ul>'
+  +'<p class="sub" id="nsTplLoginHint">저장하려면 로그인이 필요합니다(저장 버튼을 누르면 로그인 창이 뜹니다).</p>'
+  +'<div class="actions"><button type="button" class="btn primary" id="nsTplNew">💾 새로 저장</button><button type="button" class="btn primary" id="nsTplUpdate">💾 고친 내용 저장</button><button type="button" class="btn ghost" id="nsTplDelete">삭제 (휴지통으로)</button></div></div>'
+  +'<details id="nsTplTrashBox" class="ns-fold"><summary>🗑 휴지통 (지운 지 7일까지 되살릴 수 있음)</summary><ul class="ns-tpl-trash" id="nsTplTrash"></ul></details>'
+  +'<details class="ns-fold"><summary>❓ 자동 채움 칸 사용법</summary><div class="sub ns-help"><p>템플릿 내용에 아래 글자를 적어 두면, 미리보기와 복사할 때 <b>오늘 기준</b>으로 자동으로 바뀝니다.</p><ul>'
   +'<li><code>{날짜}</code> → 오늘 날짜와 요일 (예: 12/9(수))</li><li><code>{요일}</code> → 오늘 요일 (예: 수요일)</li>'
   +'<li><code>{시간 22:00}</code> → 한국 시간을 적으면 세 줄로 바뀝니다:<br>- KST 22:00<br>- MSK 16:00<br>- UTC 13:00</li>'
   +'<li><code>{따봉}</code> → 오늘 따봉 비밀 퀘스트 서버 공지 (서버 링크 포함)</li></ul><p>예: <code>· 오늘 좀비포위전 시간</code> 다음 줄에 <code>{시간 22:00}</code> 을 적어 두면 시간 계산을 따로 안 해도 됩니다.</p></div></details></div>';}
  /** 공지 만들기가 '템플릿' 종류를 고를 때 부릅니다 */
  async function open(){if(!loaded){$('nsTplPreview').innerHTML='<p class="sub">템플릿을 불러오는 중…</p>';try{take(await api());pickDefault();loaded=true;}catch(e){$('nsTplPreview').innerHTML='<p class="sub">템플릿을 불러오지 못했습니다. '+esc(e.message)+'</p>';return;}}render();}
  function bind(){
+  const box=$('nsTplEditBox'),openBtn=$('nsTplEditOpen');openBtn.onclick=()=>{box.hidden=!box.hidden;openBtn.textContent=box.hidden?'✏️ 고치기 · 새로 저장':'✖ 고치기 닫기';if(!box.hidden)$('nsTplTitle').focus();};
   $('nsTplFolder').onchange=e=>{sel.folder=e.target.value;sel.id='';editing=null;render();};
   $('nsTplPick').onchange=e=>{sel.id=e.target.value;editing=null;render();};
   $('nsTplCopy').onclick=()=>{const t=current();if(!t)return say('템플릿을 고르세요.');ns().copyText(ns().expand(t.body));};
-  $('nsTplNew').onclick=()=>run({action:'save',template:form()},'새 템플릿으로 저장했습니다.',()=>{editing=null;});
+  const need=()=>{if(V.me)return false;loginBox(true,'템플릿을 저장하려면 로그인이 필요합니다. 처음이면 "새 아이디 만들기"를 누르세요.');return true;};
+  $('nsTplNew').onclick=()=>need()||run({action:'save',template:form()},'새 템플릿으로 저장했습니다.',()=>{editing=null;});
   $('nsTplUpdate').onclick=()=>{const t=current();if(t)run({action:'save',id:t.id,template:form()},'고친 내용을 저장했습니다.');};
   $('nsTplDelete').onclick=()=>{const t=current();if(t&&confirm('"'+t.title+'" 템플릿을 휴지통으로 옮길까요? 7일 안에 되살릴 수 있습니다.'))run({action:'delete',id:t.id},'휴지통으로 옮겼습니다.');};
  }
  /** '직접 만들기'의 템플릿 저장: 만든 글을 새 템플릿 입력칸에 채워 줍니다 */
- function draft(title,body){editing={title:title||'새 템플릿',folder:sel.folder||'상시 사용',body};open().then(()=>{editor();const d=$('nsTplEditBox');if(d)d.open=true;});}
+ function draft(title,body){editing={title:title||'새 템플릿',folder:sel.folder||'상시 사용',body};open().then(()=>{editor();const d=$('nsTplEditBox');if(d&&d.hidden)$('nsTplEditOpen').click();});}
  root.noticeTemplates={page,bind,open,draft};
 })(typeof window!=='undefined'?window:globalThis);

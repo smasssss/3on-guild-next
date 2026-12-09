@@ -180,7 +180,7 @@
  function init(){
   const standalone=$('noticeStandalone'),page=standalone||$('settings');if(!page){setTimeout(init,250);return;}if($('nsCard'))return;
   const card=document.createElement('div');card.className='card';card.id='nsCard';
-  card.innerHTML='<h2>길드 공지 만들기</h2><p class="sub">게임 공지 창에 붙여 넣을 글을 만듭니다. 서버 번호는 게임에서 누르면 그 서버로 가는 링크(좌표 '+LINK_X+','+LINK_Y+')가 됩니다. 사이트 자료는 바꾸지 않습니다.</p>'
+  card.innerHTML=(TPL()?'<div class="ns-head"><h2>길드 공지 만들기</h2><div class="ns-account" id="nsTplAccount"></div></div>':'<h2>길드 공지 만들기</h2>')+'<p class="sub">게임 공지 창에 붙여 넣을 글을 만듭니다. 서버 번호는 게임에서 누르면 그 서버로 가는 링크(좌표 '+LINK_X+','+LINK_Y+')가 됩니다. 사이트 자료는 바꾸지 않습니다.</p>'
    +'<div class="field ns-kind"><label for="nsKind">공지 종류</label><select id="nsKind">'+(TPL()?'<option value="tpl">템플릿 (오늘 요일 공지)</option>':'')+'<option value="auto">직접 만들기</option><option value="ttabong">따봉 서버 공지</option>'+(CARRIAGE()?'<option value="carriage">마차 로테이션 공지</option>':'')+'</select></div>'
    +'<div class="tr-switch ns-tabs" id="nsSubTabs" role="tablist"><button type="button" data-ns-tab="auto" class="on">자동 생성</button><button type="button" data-ns-tab="design">디자인</button><button type="button" data-ns-tab="time">시간 편집</button></div>'
    +'<div data-ns-page="auto"><div class="formgrid"><div class="field"><label for="nsTitle">공지 제목</label><input id="nsTitle"></div><div class="field"><label for="nsDate">공지 날짜 (한국 기준, 비우면 날짜 없이 \'전날\'만 표시)</label><input id="nsDate" type="date"></div></div><div class="field"><label for="nsText">공지 내용 (한 줄에 한 항목, 예: 비약쟁탈전 20:00 / 비밀퀘스트 248 249)</label><textarea id="nsText" rows="4">치즈\n비약쟁탈전 20:00\n비밀퀘스트 248 249</textarea></div>'

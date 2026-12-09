@@ -68,6 +68,12 @@ assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00 · UTC 전날
  const h=ns.rich('<align=center>[color=blue]파랑[/color] <b>굵게</b> [b]굵게[/b] <script>x</script>');
  assert.ok(h.includes('text-align:center')&&h.includes('<span style="color:blue">파랑</span>')&&(h.match(/<b>/g)||[]).length===2&&h.includes('&lt;script&gt;')&&!h.includes('<script>'));
  assert.ok(js0.includes("TPL()?'<option value=\"tpl\">"),'the template kind is only on the public page');}
+// 3g) 2026-12-09 user decision: the template page's buttons must stand out — a 로그인 button beside the card title that opens a centred
+//     login window, a big '고치기 · 새로 저장' button, a highlighted guide that names and 묶음 can be chosen freely, red-bordered fields.
+{const tp=fs.readFileSync('public/notice-templates.js','utf8'),css=fs.readFileSync('public/ops-theme.css','utf8');
+ assert.ok(js0.includes('id="nsTplAccount"')&&tp.includes('id="nsTplLoginOpen"')&&tp.includes("className='ns-modal'")&&tp.includes('id="nsTplEditOpen"')&&tp.includes('class="ns-guide"'));
+ assert.ok(tp.includes('autocomplete="username"')&&tp.includes('autocomplete="current-password"'),'phones can offer to save and fill the password');
+ assert.ok(/\.ns-tpl-edit input,\.ns-tpl-edit textarea\{border:2px solid #E11D48/.test(css),'red borders on the edit fields');}
 // 4) 2026-12-09 user decision: its own page anyone can open without the admin password; the button to the guild management goes to
 //    관리설정 (#settings), which asks for the admin password as before. The page loads no site data.
 const page=fs.readFileSync('public/notice.html','utf8');
