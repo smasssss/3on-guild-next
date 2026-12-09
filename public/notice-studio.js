@@ -50,18 +50,26 @@
  const ordered=n=>n.sortByTime?n.items.slice().sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')):n.items;
  const clean=s=>String(s||'').replace(/[<>]/g,''); // 게임 태그가 깨지지 않게 꺾쇠는 뺌
  /** 게임에 붙여 넣을 글 */
+ /** 게임에 붙여 넣을 글. 2026-12-09 사용자 결정: 공지 칸(1000자)을 아끼려고 빈 칸의 서식은 통째로 빼고,
+     기본값 서식(크기 100%, 자간 0, 간격 0)도 쓰지 않습니다. */
  function code(n){
-  const d=n.design,L=[`<align=${d.align}><size=${d.titleSize}%><cspace=${d.spacing}px><color=${d.titleColor}>${clean(n.title)}</color></cspace></size>`];
-  if(isDate(n.date))L.push(`<size=${d.bodySize}%>${dayLabel(n.date)}</size>`);
+  const d=n.design,L=[],sz=(p,t)=>Number(p)===100?t:`<size=${p}%>${t}</size>`,gap=p=>{if(Number(p)>0&&L.length)L.push(`<size=${p}%> </size>`);};
+  const title=clean(n.title).trim();
+  if(title){const t=`<color=${d.titleColor}>${title}</color>`;L.push(sz(d.titleSize,Number(d.spacing)>0?`<cspace=${d.spacing}px>${t}</cspace>`:t));}
+  if(isDate(n.date))L.push(sz(d.bodySize,dayLabel(n.date)));
   for(const it of ordered(n)){
+   const name=clean(it.name).trim(),desc=clean(it.desc).trim(),sv=serverList(it.servers),times=it.time?timeLines(it.time,n.utc,n.date):[];
+   if(!name&&!desc&&!sv.length&&!times.length)continue; // 아무것도 없는 항목은 통째로 뺌
    const a=it.align||d.align,own=a!==d.align;if(own)L.push(`</align><align=${a}>`);
-   L.push(`<size=${d.itemGap}%> </size>`,`<size=${it.size||d.itemSize}%><color=${it.color}>${clean(it.name)}</color></size>`);
-   if(it.time){const [k,z]=timeLines(it.time,n.utc,n.date);L.push(`<size=${d.lineGap}%> </size>`,`<size=${d.bodySize}%>${k}</size>`);if(z)L.push(`<size=${Math.round(d.bodySize*ZONE_SIZE/100)}%>${z}</size>`);}
-   const sv=serverList(it.servers);if(sv.length)L.push(`<size=${d.lineGap}%> </size>`,sv.map(s=>`<link=${LINK_X}&${LINK_Y}&${s}><color=#0066CC><u>${s}서버</u></color></link>`).join(' '));
-   if(it.desc)L.push(`<size=${d.lineGap}%> </size>`,`<size=${d.bodySize}%>${clean(it.desc)}</size>`);
+   let first=true;const part=lines=>{if(first){gap(d.itemGap);first=false;}else gap(d.lineGap);L.push(...lines);};
+   if(name)part([sz(it.size||d.itemSize,`<color=${it.color}>${name}</color>`)]);
+   if(times.length){const [k,z]=times;part([sz(d.bodySize,k),...(z?[sz(Math.round(d.bodySize*ZONE_SIZE/100),z)]:[])]);}
+   if(sv.length)part([sv.map(s=>`<link=${LINK_X}&${LINK_Y}&${s}><color=#0066CC><u>${s}서버</u></color></link>`).join(' ')]);
+   if(desc)part([sz(d.bodySize,desc)]);
    if(own)L.push(`</align><align=${d.align}>`);
   }
-  L.push('</align>');return L.join('\n');
+  if(!L.length)return '';
+  L[0]=`<align=${d.align}>`+L[0];L.push('</align>');return L.join('\n');
  }
  const api={parse,code,utcOf,mskOf,snap,serverList,blank,dayLabel,timeText,timeLines,LINK_X,LINK_Y,LIMIT};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
@@ -74,8 +82,8 @@
  function preview(){
   const d=N.design,box=$('nsPreview');if(!box)return;
   const gap=v=>`<div style="height:${v/100}em"></div>`;
-  let h=`<div style="text-align:${d.align}"><div style="font-size:${d.titleSize}%;letter-spacing:${d.spacing}px;color:${esc(d.titleColor)};font-weight:700">${esc(N.title)}</div>`+(isDate(N.date)?`<div style="font-size:${d.bodySize}%">${dayLabel(N.date)}</div>`:'');
-  for(const it of ordered(N)){const a=it.align||d.align;h+=gap(d.itemGap)+`<div style="text-align:${a}"><div style="font-size:${it.size||d.itemSize}%;color:${esc(it.color)};font-weight:700">${esc(it.name)}</div>`;
+  let h=`<div style="text-align:${d.align}">`+(N.title.trim()?`<div style="font-size:${d.titleSize}%;letter-spacing:${d.spacing}px;color:${esc(d.titleColor)};font-weight:700">${esc(N.title)}</div>`:'')+(isDate(N.date)?`<div style="font-size:${d.bodySize}%">${dayLabel(N.date)}</div>`:'');
+  for(const it of ordered(N)){if(!String(it.name||'').trim()&&!String(it.desc||'').trim()&&!it.time&&!serverList(it.servers).length)continue;const a=it.align||d.align;h+=gap(d.itemGap)+`<div style="text-align:${a}"><div style="font-size:${it.size||d.itemSize}%;color:${esc(it.color)};font-weight:700">${esc(it.name)}</div>`;
    if(it.time){const [k,z]=timeLines(it.time,N.utc,N.date);h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(k)}</div>`+(z?`<div style="font-size:${Math.round(d.bodySize*ZONE_SIZE/100)}%">${esc(z)}</div>`:'');}
    const sv=serverList(it.servers);if(sv.length)h+=gap(d.lineGap)+'<div>'+sv.map(s=>`<span class="ns-link">${s}서버</span>`).join(' ')+'</div>';
    if(it.desc)h+=gap(d.lineGap)+`<div style="font-size:${d.bodySize}%">${esc(it.desc)}</div>`;h+='</div>';}

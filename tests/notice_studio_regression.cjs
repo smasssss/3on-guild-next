@@ -15,10 +15,10 @@ const n=ns.blank();n.items=ns.parse('비약쟁탈전 20:00\n비밀퀘스트 248 
 const c=ns.code(n),lines=c.split('\n');
 assert.equal(lines[0],'<align=center><size=120%><cspace=2px><color=#30343B>오늘b의 일정</color></cspace></size>');
 assert.ok(c.includes('<size=120%><color=#8877B8>비약쟁탈전</color></size>'));// 2026-12-09 user decision: MSK and UTC go on their own (slightly smaller) line under the Korean time so the line does not overflow
-assert.ok(c.includes('<size=100%>20:00</size>\n<size=85%>(MSK 14:00 · UTC 11:00)</size>'),'Korean time, then MSK and UTC on the next line');
+assert.ok(c.includes('\n20:00\n<size=85%>(MSK 14:00 · UTC 11:00)</size>'),'Korean time, then MSK and UTC on the next line (100% size needs no tag)');
 assert.ok(c.includes('<link=500&500&248><color=#0066CC><u>248서버</u></color></link> <link=500&500&249><color=#0066CC><u>249서버</u></color></link>'));
 assert.ok(!c.includes('200&300'),'the coordinates are 500,500');assert.equal(lines[lines.length-1],'</align>');
-n.utc=false;assert.ok(ns.code(n).includes('<size=100%>20:00</size>')&&!ns.code(n).includes('MSK'));
+n.utc=false;assert.ok(ns.code(n).includes('\n20:00\n')&&!ns.code(n).includes('MSK'));
 n.items[0].align='left';assert.ok(ns.code(n).includes('</align><align=left>'),'an item may have its own alignment');
 n.sortByTime=true;n.items=[{name:'B',time:'21:00',servers:[],color:'#111111',desc:''},{name:'A',time:'19:00',servers:[],color:'#111111',desc:''}];assert.ok(ns.code(n).indexOf('>A<')<ns.code(n).indexOf('>B<'),'sorted by start time');
 assert.equal(ns.LIMIT,1000);
@@ -34,8 +34,13 @@ assert.equal(ns.timeText('08:30',true,'2026-12-10'),'08:30 (MSK 02:30 · UTC 12/
 assert.equal(ns.timeText('20:00',true,'2026-12-10'),'20:00 (MSK 14:00 · UTC 11:00)','the same day shows times only');
 assert.equal(ns.timeText('03:00',true,'2027-01-01'),'03:00 (MSK 12/31(목) 21:00 · UTC 12/31(목) 18:00)','across the year end');
 assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00 · UTC 전날 18:00)','without a date only "전날" is shown');
-{const d=ns.blank();assert.match(d.date,/^\d{4}-\d{2}-\d{2}$/,'today (Korean date) by default');d.date='2026-12-10';d.items=ns.parse('치즈 03:00');const L=ns.code(d).split('\n');assert.equal(L[1],'<size=100%>12/10(목)</size>');
+{const d=ns.blank();assert.match(d.date,/^\d{4}-\d{2}-\d{2}$/,'today (Korean date) by default');d.date='2026-12-10';d.items=ns.parse('치즈 03:00');const L=ns.code(d).split('\n');assert.equal(L[1],'12/10(목)');
  d.date='';assert.ok(!ns.code(d).includes('(목)'),'no date line without a date');}
+// 3c) 2026-12-09 user decision: empty fields leave no tags behind and default formats (size 100%, letter spacing 0) are not written,
+//     so the 1000-character notice box is not used up. (Expectations above changed from '<size=100%>…</size>' to the bare text for this.)
+{const e=ns.blank();e.title='  ';e.date='';e.items=[{name:'따봉서버',desc:'',time:'',servers:['289'],color:'#328F8A'},{name:'',desc:'',time:'',servers:[],color:'#111111'}];const c2=ns.code(e);
+ assert.equal(c2,'<align=center><size=120%><color=#328F8A>따봉서버</color></size>\n<size=50%> </size>\n<link=500&500&289><color=#0066CC><u>289서버</u></color></link>\n</align>','no empty title line, no empty item');
+ e.design.spacing=0;e.title='제목';assert.ok(!ns.code(e).includes('cspace'),'no letter-spacing tag at 0');e.items=[];e.title='';assert.equal(ns.code(e),'','nothing to paste when everything is empty');}
 // 4) 2026-12-09 user decision: its own page anyone can open without the admin password; the button to the guild management goes to
 //    관리설정 (#settings), which asks for the admin password as before. The page loads no site data.
 const page=fs.readFileSync('public/notice.html','utf8');
