@@ -52,6 +52,7 @@ name: Promote roster sync to Production after a fresh Staging verification (user
 # Release 50 (user-approved 2026-12-09 "그렇지 그렇지 올려야지"): 길드 공지 만들기 leaves no tags for empty fields (an empty title line or an empty item is dropped) and writes no default formats (size 100%, letter spacing 0), so the 1000-character notice box is not used up.
 # Release 51 (user-approved 2026-12-09 "프로덕션에 올려"): 길드 공지 만들기 adds a per-item "공지에 시간 넣기" checkbox; unchecking drops that item's time lines from the preview and copied code while keeping the chosen time.
 # Release 52 (user-approved 2026-12-09 "암튼 프로덕션에 올려라"): 길드 공지 만들기 — 공지 종류 선택 칸; 따봉 서버 공지 (A→B→C daily rotation from 2026-12-09 = C, next day's notice at KST midnight); 이번주 길드마차 로테이션 공지 in the admin page (saved records, the rest predicted by rotation and VIP order, departed leaders skipped with a warning, latest nicknames); 공지 템플릿 on the public notice page (own IDs with hashed passwords, maker-only edit/delete, 7-day trash, 묶음, auto-fill slots, Mon–Fri starting notices) stored in the new document kind 'notice'; 공지 계정 관리 card (admin password reset).
+# Release 53 (user-approved 2026-12-09 "올려잇!!!!!!!"): 공지 템플릿 screen — 로그인 button beside the card title with a centred login window, big 고치기·새로 저장 button, highlighted guide and red-bordered fields (묶음 before 템플릿 이름), delete confirmed on the page (no confirm window), deleted templates leave the list at once and the trash opens, a restored template is selected.
 on:
   push:
     branches: [claude/new-session-narazy]
