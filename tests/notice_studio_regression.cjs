@@ -47,15 +47,16 @@ assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00 · UTC 전날
  t.items[0].name='';assert.ok(!ns.code(t).includes('<color=#8877B8>'),'an item with only a hidden time is dropped');
  assert.ok(js0.includes('data-t="show"')&&js0.includes('공지에 시간 넣기'));}
 // 3e) 2026-12-09 user decision: 따봉 비밀퀘스트 서버 rotate every day A(289·294·300·304) → B(290·291·292) → C(298·299·303) → A …
-//     regardless of the month (the notice writer's 3n labels were only names); 2026-12-09 is C; the day changes at 11:00 KST;
+//     regardless of the month (the notice writer's 3n labels were only names); 2026-12-09 is C; in the game the day changes at 11:00 KST,
+//     but the notice is written ahead, so it moves to the next day at KST midnight (user decision, replacing an 11:00 cut the same day);
 //     the tab writes today's notice automatically (one day per notice, as the user posts it) in the format the guild's notice writer used.
 //     (An earlier draft the same day used day-of-month mod 3 with a January warning; the user then explained it is one continuous rotation.)
 {assert.deepEqual(ns.ttabongServers('2026-12-09'),['298','299','303']);assert.deepEqual(ns.ttabongServers('2026-12-10'),['289','294','300','304']);
  assert.deepEqual(ns.ttabongServers('2026-12-11'),['290','291','292']);assert.deepEqual(ns.ttabongServers('2026-12-12'),['298','299','303']);
  assert.deepEqual(ns.ttabongServers('2026-12-08'),['290','291','292'],'days before the anchor rotate backwards');
  assert.equal(ns.ttabongGroup('2026-12-31'),0);assert.equal(ns.ttabongGroup('2027-01-01'),1,'the rotation continues across the month end');
- assert.equal(ns.ttabongDay(Date.parse('2026-12-10T01:59:00Z')),'2026-12-09','10:59 KST is still the day before');
- assert.equal(ns.ttabongDay(Date.parse('2026-12-10T02:00:00Z')),'2026-12-10','11:00 KST starts the new day');
+ assert.equal(ns.ttabongDay(Date.parse('2026-12-09T14:59:00Z')),'2026-12-09','23:59 KST is still the day');
+ assert.equal(ns.ttabongDay(Date.parse('2026-12-09T15:00:00Z')),'2026-12-10','KST midnight writes the next day');
  assert.equal(ns.ttabongCode('2026-12-12',1),'<align=center>토요일 <color=#328F8A>따봉 비밀 퀘스트 서버</color>\n\n<link=500&500&298><color=#0066CC><u>298서버</u></color></link>\n<link=500&500&299><color=#0066CC><u>299서버</u></color></link>\n<link=500&500&303><color=#0066CC><u>303서버</u></color></link>\n↑원하는 서버를 누르면 이동됩니다↑\n</align>');
  assert.equal(ns.ttabongCode('2026-12-12'),ns.ttabongCode('2026-12-12',1),'one day by default');assert.ok(!ns.ttabongCode('2026-12-10').includes('금요일'));
  assert.equal(ns.ttabongCode(''),'');assert.ok(js0.includes('data-ns-tab="ttabong">따봉 서버 공지<')&&js0.includes("$('nsTbDate').value=ttabongDay()"),'opening the tab writes from the current day');}
