@@ -1,7 +1,8 @@
 /* 길드 공지 만들기 (2026-12-09 사용자 요청) — 관리설정 안의 카드
    게임 공지 창에 붙여 넣을 글(게임의 서식 태그 <align> <size> <cspace> <color> <link> <u>)을 만들어 줍니다.
    - 자동 생성: 한 줄에 한 일정("비약쟁탈전 20:00", "비밀퀘스트 248 249")을 적으면 항목·시간·서버 번호를 나눠 줍니다.
-   - 디자인: 정렬, 제목 색, 글자 크기, 줄 간격, 제목 자간.  시간 편집: UTC 시간 함께 표시, 시간순 정렬.
+   - 디자인: 정렬, 제목 색, 글자 크기, 줄 간격, 제목 자간.  시간 편집: 한국 시간을 정하면 MSK·UTC 시간을 괄호 안에 함께 표시, 시간순 정렬.
+   - 시간은 시(00~23)와 분(00·10·20·30·40·50, 10분 단위)을 골라 정합니다(2026-12-09 사용자 결정).
    - 서버 번호는 게임 안에서 누르면 그 서버 좌표(500,500)로 가는 링크가 됩니다.
    - 미리보기, 글자 수(게임 제한 1000자), 게임 코드 복사, 이 브라우저에 템플릿 저장·불러오기.
    다른 사이트(라이선스 없는 공개 도구)의 기능을 참고해 이 사이트에 맞게 새로 만든 것이며, 그 사이트의 코드는 쓰지 않았습니다.
@@ -19,12 +20,16 @@
    let name=line.replace(time,'').replace(/\s+/g,' ').trim(),servers=[];
    if(/비밀퀘스트|약탈 ?서버/.test(name)){servers=(name.match(/\b\d{3}\b/g)||[]);name='비밀퀘스트 약탈';}
    else if(/^치즈/.test(name))name='치즈';
-   const t=time?time.padStart(5,'0'):(name==='치즈'?'19:00':'');
+   const t=time?snap(time):(name==='치즈'?'19:00':'');
    return {name,desc:'',time:t,servers,color:colorOf(name),size:null,align:''};
   });
  }
- const utcOf=t=>{const [h,m]=t.split(':').map(Number);return String((h+15)%24).padStart(2,'0')+':'+String(m).padStart(2,'0');}; // 한국시간 -9시간
- const timeText=(t,utc)=>t?t+(utc?' (UTC '+utcOf(t)+')':''):'';
+ const two=n=>String(n).padStart(2,'0');
+ /** 'H:MM' → 'HH:MM' 이고, 분은 10분 단위로 내림(20:05 → 20:00) */
+ const snap=t=>{const [h,m]=String(t).split(':').map(Number);return two(h)+':'+two(Math.floor(m/10)*10);};
+ const shift=(t,hours)=>{const [h,m]=t.split(':').map(Number);return two((h+hours+24)%24)+':'+two(m);};
+ const utcOf=t=>shift(t,-9),mskOf=t=>shift(t,-6); // 한국 시간 -9시간, 모스크바 시간(UTC+3) = 한국 시간 -6시간
+ const timeText=(t,utc)=>t?t+(utc?' (MSK '+mskOf(t)+', UTC '+utcOf(t)+')':''):'';
  const serverList=v=>(Array.isArray(v)?v:String(v||'').split(/[\s,]+/)).map(s=>String(s).trim()).filter(s=>/^\d{3}$/.test(s));
  const ordered=n=>n.sortByTime?n.items.slice().sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')):n.items;
  const clean=s=>String(s||'').replace(/[<>]/g,''); // 게임 태그가 깨지지 않게 꺾쇠는 뺌
@@ -41,7 +46,7 @@
   }
   L.push('</align>');return L.join('\n');
  }
- const api={parse,code,utcOf,serverList,blank,LINK_X,LINK_Y,LIMIT};
+ const api={parse,code,utcOf,mskOf,snap,serverList,blank,LINK_X,LINK_Y,LIMIT};
  if(typeof module!=='undefined'&&module.exports){module.exports=api;return;}
  root.noticeStudio=api;
 
@@ -60,22 +65,30 @@
   box.innerHTML=h+'</div>';
   const c=code(N),len=[...c].length;$('nsCode').textContent=c;$('nsCount').textContent=len+' / '+LIMIT+'자';$('nsCount').classList.toggle('ns-over',len>LIMIT);
  }
+ const HOURS=Array.from({length:24},(_,h)=>two(h)),MINS=['00','10','20','30','40','50'];
+ /** 시(00~23)·분(10분 단위) 고르기. 시를 '없음'으로 두면 시간 없는 항목 */
+ function timePick(t){const [h,m]=t?t.split(':'):['',''];
+  return '<div class="ns-time"><select data-t="h" aria-label="시"><option value="">시간 없음</option>'+HOURS.map(x=>'<option'+(x===h?' selected':'')+'>'+x+'</option>').join('')+'</select><span>시</span><select data-t="m" aria-label="분">'+MINS.map(x=>'<option'+(x===m?' selected':'')+'>'+x+'</option>').join('')+'</select><span>분</span></div>';}
+ /** 시·분 고르기를 항목에 연결(자동 생성 탭과 시간 편집 탭이 함께 씀) */
+ function bindTime(el,it,after){const h=el.querySelector('[data-t="h"]'),m=el.querySelector('[data-t="m"]');const set=()=>{it.time=h.value?h.value+':'+m.value:'';after();};h.onchange=set;m.onchange=set;}
  function items(){
   const box=$('nsItems');if(!box)return;
   box.innerHTML=N.items.map((it,i)=>`<div class="ns-item" data-i="${i}"><div class="formgrid">
    <div class="field"><label>항목명</label><input data-k="name" value="${esc(it.name)}"></div>
    <div class="field"><label>설명 (선택)</label><input data-k="desc" value="${esc(it.desc)}"></div>
-   <div class="field"><label>시작 시간</label><input data-k="time" type="time" value="${esc(it.time)}"></div>
+   <div class="field"><label>시작 시간 (한국 시간)</label>${timePick(it.time)}</div>
    <div class="field"><label>서버 번호 (쉼표로 구분)</label><input data-k="servers" inputmode="numeric" placeholder="248, 249" value="${esc(serverList(it.servers).join(', '))}"></div>
    <div class="field"><label>항목 색상</label><input data-k="color" type="color" value="${esc(it.color)}"></div>
    <div class="field"><label>글씨 크기 % (비우면 전체 설정)</label><input data-k="size" type="number" min="60" max="200" value="${it.size??''}"></div>
    <div class="field"><label>정렬</label><select data-k="align"><option value="">전체 설정</option><option value="left">왼쪽</option><option value="center">가운데</option><option value="right">오른쪽</option></select></div>
    </div><div class="actions"><button type="button" class="btn ghost" data-del="${i}">이 항목 삭제</button></div></div>`).join('')||'<p class="sub">항목이 없습니다. 내용을 적고 "내용으로 자동 생성"을 누르거나 항목을 직접 추가하세요.</p>';
-  box.querySelectorAll('.ns-item').forEach(el=>{const it=N.items[+el.dataset.i];el.querySelector('[data-k="align"]').value=it.align||'';
+  box.querySelectorAll('.ns-item').forEach(el=>{const it=N.items[+el.dataset.i];el.querySelector('[data-k="align"]').value=it.align||'';bindTime(el.querySelector('.ns-time'),it,()=>{times();preview();});
    el.querySelectorAll('[data-k]').forEach(inp=>inp.addEventListener('input',()=>{const k=inp.dataset.k,v=inp.value;it[k]=k==='size'?(v===''?null:Math.max(60,Math.min(200,Number(v)||100))):k==='servers'?serverList(v):v;preview();times();}));});
   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{N.items.splice(+b.dataset.del,1);items();times();preview();});
  }
- function times(){const el=$('nsTimes');if(el)el.innerHTML=ordered(N).filter(it=>it.time).map(it=>`<li>${esc(it.name)} · ${esc(timeText(it.time,N.utc))}</li>`).join('')||'<li>시간이 있는 항목이 없습니다.</li>';}
+ function times(){const el=$('nsTimes');if(!el)return;const list=ordered(N);
+  el.innerHTML=list.map((it,i)=>`<li data-i="${i}"><b>${esc(it.name)}</b>${timePick(it.time)}<span class="sub">${esc(timeText(it.time,N.utc)||'시간 없음')}</span></li>`).join('')||'<li>항목이 없습니다.</li>';
+  el.querySelectorAll('li[data-i]').forEach(li=>{const it=list[+li.dataset.i];bindTime(li.querySelector('.ns-time'),it,()=>{items();times();preview();});});}
  function design(){const d=N.design;for(const k of Object.keys(DESIGN)){const el=$('nsD_'+k);if(el)el.value=d[k];const out=$('nsV_'+k);if(out)out.textContent=d[k]+(k==='spacing'?'px':'%');}$('nsUtc').checked=N.utc;$('nsSort').checked=N.sortByTime;$('nsTitle').value=N.title;}
  function all(){design();items();times();preview();}
  function tab(name){document.querySelectorAll('#nsCard [data-ns-tab]').forEach(b=>b.classList.toggle('on',b.dataset.nsTab===name));document.querySelectorAll('#nsCard [data-ns-page]').forEach(p=>p.hidden=p.dataset.nsPage!==name);}
@@ -85,17 +98,17 @@
  function init(){
   const page=$('settings');if(!page){setTimeout(init,250);return;}if($('nsCard'))return;
   const card=document.createElement('div');card.className='card';card.id='nsCard';
-  card.innerHTML='<details><summary><h2 style="display:inline">길드 공지 만들기</h2></summary><p class="sub">게임 공지 창에 붙여 넣을 글을 만듭니다. 서버 번호는 게임에서 누르면 그 서버로 가는 링크(좌표 '+LINK_X+','+LINK_Y+')가 됩니다. 사이트 자료는 바꾸지 않습니다.</p>'
+  card.innerHTML='<h2>길드 공지 만들기</h2><p class="sub">게임 공지 창에 붙여 넣을 글을 만듭니다. 서버 번호는 게임에서 누르면 그 서버로 가는 링크(좌표 '+LINK_X+','+LINK_Y+')가 됩니다. 사이트 자료는 바꾸지 않습니다.</p>'
    +'<div class="tr-switch ns-tabs" role="tablist"><button type="button" data-ns-tab="auto" class="on">자동 생성</button><button type="button" data-ns-tab="design">디자인</button><button type="button" data-ns-tab="time">시간 편집</button></div>'
    +'<div data-ns-page="auto"><div class="field"><label for="nsTitle">공지 제목</label><input id="nsTitle"></div><div class="field"><label for="nsText">공지 내용 (한 줄에 한 항목, 예: 비약쟁탈전 20:00 / 비밀퀘스트 248 249)</label><textarea id="nsText" rows="4">치즈\n비약쟁탈전 20:00\n비밀퀘스트 248 249</textarea></div>'
    +'<div class="actions"><button type="button" class="btn primary" id="nsParse">내용으로 자동 생성</button><button type="button" class="btn ghost" id="nsAdd">+ 항목 직접 추가</button></div><div id="nsItems"></div></div>'
    +'<div data-ns-page="design" hidden><div class="formgrid"><div class="field"><label for="nsD_align">전체 정렬</label><select id="nsD_align"><option value="center">가운데</option><option value="left">왼쪽</option><option value="right">오른쪽</option></select></div><div class="field"><label for="nsD_titleColor">제목 색상</label><input id="nsD_titleColor" type="color"></div></div>'
    +'<div class="formgrid">'+slider('titleSize','제목 크기',70,200)+slider('itemSize','항목 제목 크기',70,200)+slider('bodySize','본문 크기',70,160)+slider('itemGap','항목별 줄 간격',0,150)+slider('lineGap','문단 안 줄 간격',0,150)+slider('spacing','제목 자간',0,8)+'</div>'
    +'<div class="actions"><button type="button" class="btn ghost" id="nsReset">디자인 기본값 복원</button></div></div>'
-   +'<div data-ns-page="time" hidden><div class="field pb-check"><label><input id="nsUtc" type="checkbox"> UTC 시간 함께 표시 (한국시간 -9시간)</label></div><div class="field pb-check"><label><input id="nsSort" type="checkbox"> 시작 시간 순서대로 정렬</label></div><ul class="ns-times" id="nsTimes"></ul></div>'
+   +'<div data-ns-page="time" hidden><div class="field pb-check"><label><input id="nsUtc" type="checkbox"> MSK·UTC 시간 괄호 안에 함께 표시 (한국 시간 기준, MSK -6시간 · UTC -9시간)</label></div><div class="field pb-check"><label><input id="nsSort" type="checkbox"> 시작 시간 순서대로 정렬</label></div><p class="sub">한국 시간으로 고르면 됩니다. 분은 10분 단위입니다.</p><ul class="ns-times" id="nsTimes"></ul></div>'
    +'<h3 style="margin-top:14px">실시간 미리보기 <span class="pill" id="nsCount"></span></h3><div class="ns-preview" id="nsPreview"></div><p class="sub">게임 안의 글꼴·줄바꿈과 완전히 같지는 않을 수 있습니다.</p>'
    +'<div class="actions"><button type="button" class="btn primary" id="nsCopy">게임 코드 복사</button><button type="button" class="btn ghost" id="nsSave">템플릿 저장</button><button type="button" class="btn ghost" id="nsLoad">불러오기</button></div>'
-   +'<details><summary>생성된 게임 코드 보기</summary><pre class="ns-code" id="nsCode"></pre></details></details>';
+   +'<details><summary>생성된 게임 코드 보기</summary><pre class="ns-code" id="nsCode"></pre></details>';
   page.prepend(card);
   card.querySelectorAll('[data-ns-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.nsTab));
   $('nsTitle').addEventListener('input',e=>{N.title=e.target.value;preview();});

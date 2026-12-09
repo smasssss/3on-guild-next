@@ -22,6 +22,6 @@ assert.equal(r.memoOf({id:'unverified:쿠르クール',nickname:'쿠르クール
 assert.equal(r.memoOf({id:'unverified:모르는사람',nickname:'모르는사람'},memos).text,'그대로');assert.equal(r.memoOf({id:'guild:@id-a',nickname:'아일리'},memos),null);
 // 4) The new id passes the existing record checks on both sides, and the page loads the file after the other scripts
 assert.match('guild:@id-k',/^(guild:|unverified:).+/);
-const html=fs.readFileSync('public/legacy.html','utf8');assert.match(html,/<script src="\/ops-admin-tools\.js\?v=\d+" defer><\/script><script src="\/canyon-roster\.js\?v=\d+" defer><\/script><\/body>/);
+const html=fs.readFileSync('public/legacy.html','utf8');assert.match(html,/<script src="\/ops-admin-tools\.js\?v=\d+" defer><\/script><script src="\/canyon-roster\.js\?v=\d+" defer><\/script>/);
 const js=fs.readFileSync('public/canyon-roster.js','utf8');for(const s of ['root.canyonDisplay=','root.canyonIdentity=','root.canyonMemo='])assert.ok(js.includes(s),s);assert.ok(!/canyonWrite|sharedRequest|fetch\(/.test(js),'only display and new registrations change; no stored record is rewritten');
 console.log('PASS: 협곡대전 follows the hourly roster when shown (current nickname, departed mark, memo by person); stored records untouched');

@@ -58,6 +58,8 @@ const actions=async(page,input,password)=>{
  if(input.target==='staging'){
   phase='AUTH';await page.locator('.tabs [data-tab="settings"]').click();await page.locator('#pw').fill(password);await page.locator('#loginBtn').click();await page.waitForFunction(()=>adminOK(),{timeout:30000});require(await page.locator('#rotationEditor').count()===1,'Existing rotation settings');
   // The hourly collection table now lives in 관리설정 (after admin login) and loads only while it is shown.
+  // 2026-12-09: 관리설정 shows a menu of buttons; open the 자동 수집 상태 page so the table is shown and loads.
+  await page.evaluate(()=>window.adminMenu&&window.adminMenu.open('settingsGrowthAuto'));
   await page.locator('#growthAutomatic [data-game]').first().waitFor({state:'attached',timeout:30000});
   require(await page.locator('#growthAutomatic [data-game]').count()===result.dataCount,'Actual hourly table count');
  await page.evaluate(()=>sharedLogout());
