@@ -47,13 +47,14 @@ assert.equal(ns.timeText('03:00',true,''),'03:00 (MSK 전날 21:00 · UTC 전날
  t.items[0].name='';assert.ok(!ns.code(t).includes('<color=#8877B8>'),'an item with only a hidden time is dropped');
  assert.ok(js0.includes('data-t="show"')&&js0.includes('공지에 시간 넣기'));}
 // 3e) 2026-12-09 user decision: 따봉 비밀퀘스트 서버 rotate every day A(289·294·300·304) → B(290·291·292) → C(298·299·303) → A …
+// 2026-12-11 user decision: 302 joins group B (290·291·292·302).
 //     regardless of the month (the notice writer's 3n labels were only names); 2026-12-09 is C; in the game the day changes at 11:00 KST,
 //     but the notice is written ahead, so it moves to the next day at KST midnight (user decision, replacing an 11:00 cut the same day);
 //     the tab writes today's notice automatically (one day per notice, as the user posts it) in the format the guild's notice writer used.
 //     (An earlier draft the same day used day-of-month mod 3 with a January warning; the user then explained it is one continuous rotation.)
 {assert.deepEqual(ns.ttabongServers('2026-12-09'),['298','299','303']);assert.deepEqual(ns.ttabongServers('2026-12-10'),['289','294','300','304']);
- assert.deepEqual(ns.ttabongServers('2026-12-11'),['290','291','292']);assert.deepEqual(ns.ttabongServers('2026-12-12'),['298','299','303']);
- assert.deepEqual(ns.ttabongServers('2026-12-08'),['290','291','292'],'days before the anchor rotate backwards');
+ assert.deepEqual(ns.ttabongServers('2026-12-11'),['290','291','292','302']);assert.deepEqual(ns.ttabongServers('2026-12-12'),['298','299','303']);
+ assert.deepEqual(ns.ttabongServers('2026-12-08'),['290','291','292','302'],'days before the anchor rotate backwards');
  assert.equal(ns.ttabongGroup('2026-12-31'),0);assert.equal(ns.ttabongGroup('2027-01-01'),1,'the rotation continues across the month end');
  assert.equal(ns.ttabongDay(Date.parse('2026-12-09T14:59:00Z')),'2026-12-09','23:59 KST is still the day');
  assert.equal(ns.ttabongDay(Date.parse('2026-12-09T15:00:00Z')),'2026-12-10','KST midnight writes the next day');

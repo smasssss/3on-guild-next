@@ -77,7 +77,8 @@
     따봉상자가 나오는 서버 묶음은 날짜와 상관없이 매일 A→B→C→A… 순서로 계속 돌아갑니다(공지 담당자가 쓰던 3n 표기는 알아보기 쉽게 붙인 이름).
     기준일: 2026-12-09 = C 묶음. 게임에서는 한국 시간 오전 11시에 바뀌지만, 공지는 미리 써 두도록 한국 자정에 다음 날 공지로 넘어갑니다(2026-12-09 사용자 결정). 순서가 어긋나면 TTABONG_ANCHOR 하나만 고치면 됩니다.
     '따봉 서버 공지' 탭을 열면 지금 진행 중인 날의 하루치 공지가 자동으로 만들어집니다(2026-12-09 사용자: 하루치씩 올림). */
- const TTABONG=[['289','294','300','304'],['290','291','292'],['298','299','303']],TTABONG_NAMES=['A','B','C'],TTABONG_ANCHOR={date:'2026-12-09',group:2},TTABONG_COLOR='#328F8A';
+/* 2026-12-11 사용자 결정: B그룹에 302서버 추가. */
+ const TTABONG=[['289','294','300','304'],['290','291','292','302'],['298','299','303']],TTABONG_NAMES=['A','B','C'],TTABONG_ANCHOR={date:'2026-12-09',group:2},TTABONG_COLOR='#328F8A';
  const addDays=(date,k)=>new Date(Date.parse(date+'T00:00:00Z')+k*86_400_000).toISOString().slice(0,10);
  const ttabongGroup=date=>{const n=Math.round((Date.parse(date+'T00:00:00Z')-Date.parse(TTABONG_ANCHOR.date+'T00:00:00Z'))/86_400_000);return ((n+TTABONG_ANCHOR.group)%3+3)%3;};
  const ttabongServers=date=>TTABONG[ttabongGroup(date)];

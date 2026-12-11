@@ -44,6 +44,6 @@ h1{font-size:24px;margin:0 0 6px}
 // 관리 페이지에 있는 알림 대신 쓰는 짧은 안내(몇 초 뒤 사라짐)
 function showNotice(msg){const t=document.getElementById('nsToast');t.textContent=msg;t.hidden=false;clearTimeout(showNotice.timer);showNotice.timer=setTimeout(()=>{t.hidden=true;},3500);}
 </script>
-<script src="/notice-templates.js?v=3" defer></script><script src="/notice-studio.js?v=12" defer></script>
+<script src="/notice-templates.js?v=3" defer></script><script src="/notice-studio.js?v=13" defer></script>
 </body>
 </html>
