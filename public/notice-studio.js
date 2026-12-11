@@ -83,17 +83,19 @@
  const ttabongServers=date=>TTABONG[ttabongGroup(date)];
  /** 공지를 쓸 날짜 = 오늘 한국 날짜(자정에 넘어감) */
  const ttabongDay=(now=Date.now())=>todayKst(now);
+ /* 2026-12-11 사용자 결정: 따봉 서버는 아래로 한 줄씩 쓰면 다닥다닥 붙고 공지가 길어지므로, 한 줄에 가로로 서버마다 칸을 띄워 씁니다. */
+ const TTABONG_GAP='    ',ttabongRow=d=>ttabongServers(d).map(linkCode).join(TTABONG_GAP);
  const linkCode=s=>`<link=${LINK_X}&${LINK_Y}&${s}><color=#0066CC><u>${s}서버</u></color></link>`;
  /** 공지 담당자가 쓰던 양식 그대로: 요일 제목, 빈 줄, 서버 링크, 안내 줄. days일치를 빈 줄로 이어 붙입니다. */
  function ttabongCode(date,days=1){
   if(!isDate(date))return '';const L=[];
   for(let k=0;k<days;k++){const d=addDays(date,k);if(k)L.push('');
-   L.push(`${DAYS[new Date(d+'T00:00:00Z').getUTCDay()]}요일 <color=${TTABONG_COLOR}>따봉 비밀 퀘스트 서버</color>`,'',...ttabongServers(d).map(linkCode),'↑원하는 서버를 누르면 이동됩니다↑');}
+   L.push(`${DAYS[new Date(d+'T00:00:00Z').getUTCDay()]}요일 <color=${TTABONG_COLOR}>따봉 비밀 퀘스트 서버</color>`,'',ttabongRow(d),'↑원하는 서버를 누르면 이동됩니다↑');}
   L[0]='<align=center>'+L[0];L.push('</align>');return L.join('\n');
  }
  /* 템플릿 자동 채움 칸(2026-12-09 사용자 요청): 복사할 때 아래 글자가 오늘 기준으로 바뀝니다.
     {날짜} → 12/9(수) · {요일} → 수요일 · {시간 22:00} → KST·MSK·UTC 세 줄 · {따봉} → 오늘 따봉 서버 링크 */
- function ttabongLines(date){return [`${DAYS[new Date(date+'T00:00:00Z').getUTCDay()]}요일 <color=${TTABONG_COLOR}>따봉 비밀 퀘스트 서버</color>`,'',...ttabongServers(date).map(linkCode),'↑원하는 서버를 누르면 이동됩니다↑'];}
+ function ttabongLines(date){return [`${DAYS[new Date(date+'T00:00:00Z').getUTCDay()]}요일 <color=${TTABONG_COLOR}>따봉 비밀 퀘스트 서버</color>`,'',ttabongRow(date),'↑원하는 서버를 누르면 이동됩니다↑'];}
  function expand(body,now=Date.now()){const today=todayKst(now);
   return String(body||'').replace(/\{날짜\}/g,dayLabel(today)).replace(/\{요일\}/g,DAYS[new Date(today+'T00:00:00Z').getUTCDay()]+'요일')
    .replace(/\{시간\s*([01]?\d|2[0-3]):([0-5]\d)\}/g,(_,h,m)=>{const t=two(h)+':'+m;return ['- KST '+t,'- '+zoneText('MSK',t,-6,today),'- '+zoneText('UTC',t,-9,today)].join('\n');})
@@ -156,7 +158,7 @@
  function ttabong(){const date=$('nsTbDate').value,days=1,c=ttabongCode(date,days),len=[...c].length;
   $('nsTbToday').textContent=TTABONG_NAMES[ttabongGroup(ttabongDay())];$('nsTbCode').textContent=c;$('nsTbCount').textContent=len+' / '+LIMIT+'자';$('nsTbCount').classList.toggle('ns-over',len>LIMIT);
   let h='<div style="text-align:center">';
-  if(isDate(date))for(let k=0;k<days;k++){const d=addDays(date,k);h+=(k?'<div style="height:1em"></div>':'')+`<div>${DAYS[new Date(d+'T00:00:00Z').getUTCDay()]}요일 <span style="color:${TTABONG_COLOR};font-weight:700">따봉 비밀 퀘스트 서버</span></div><div style="height:1em"></div>`+ttabongServers(d).map(s=>`<div><span class="ns-link">${s}서버</span></div>`).join('')+'<div>↑원하는 서버를 누르면 이동됩니다↑</div>';}
+  if(isDate(date))for(let k=0;k<days;k++){const d=addDays(date,k);h+=(k?'<div style="height:1em"></div>':'')+`<div>${DAYS[new Date(d+'T00:00:00Z').getUTCDay()]}요일 <span style="color:${TTABONG_COLOR};font-weight:700">따봉 비밀 퀘스트 서버</span></div><div style="height:1em"></div>`+'<div style="white-space:pre">'+ttabongServers(d).map(s=>`<span class="ns-link">${s}서버</span>`).join(TTABONG_GAP)+'</div>'+'<div>↑원하는 서버를 누르면 이동됩니다↑</div>';}
   else h+='<p class="sub">날짜를 고르세요.</p>';
   $('nsTbPreview').innerHTML=h+'</div>';}
  /* 마차 로테이션 공지(2026-12-09 사용자 요청): 관리 페이지에서만(carriage-notice.js가 있을 때) 보입니다.
