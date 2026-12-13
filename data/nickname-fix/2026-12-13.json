@@ -1,0 +1,21 @@
+{
+ "source": "user said 2026-12-13: the in-game nicknames are 쟝이야, 샤비비, 타쯔야 (the site showed old misread names)",
+ "apply": true,
+ "fixes": [
+  {
+   "memberId": "04de3782-0270-52bf-971b-7bb2e1685ae8",
+   "from": "장이야",
+   "to": "쟝이야"
+  },
+  {
+   "memberId": "49c3507a-cd6f-53a4-8929-2e6d2edf922f",
+   "from": "사비비",
+   "to": "샤비비"
+  },
+  {
+   "memberId": "eb8e5f55-5963-5ca9-ab0c-f89e414db447",
+   "from": "타쪼야",
+   "to": "타쯔야"
+  }
+ ]
+}

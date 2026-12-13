@@ -17,5 +17,8 @@ const base={providedOn:'2026-11-08',appliesOn:'2026-11-09',rows:[{gameId:'game-a
  assert.deepEqual(week.rows.map(r=>[r.memberId,r.nickname,r.points]),[['alice','Al⃢ice',60000000],['bob','Bob',1000]],'exact database nicknames, carol left unscored (partial)');
  assert.equal(week.coverage,'partial');assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM backups WHERE kind='vip-weekly'").get().n,1,'previous version backed up');
  assert.equal((await importWeekly(f.db,{...base,apply:true},quiet)).status,'duplicate','same data twice is not saved again');
+ // 2026-12-13: rows may name the member ID instead of the game ID; the nickname still comes from the database.
+ assert.equal((await importWeekly(f.db,{...base,rows:[{memberId:'alice',points:60000000,name:'whatever'},{gameId:'game-bob',points:1000}],apply:true},quiet)).status,'duplicate','member-ID rows resolve to the same members');
+ await assert.rejects(importWeekly(f.db,{...base,rows:[{memberId:'nobody',points:5}],apply:true},quiet),/찾지 못했습니다/);
  console.log('PASS: weekly import checks first, saves with backup by game ID, and refuses unknown players');
 })().catch(e=>{console.error(e);process.exitCode=1;});

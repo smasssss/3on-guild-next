@@ -31,8 +31,9 @@ function remoteD1(account,database,token){
 async function importWeekly(db,input,{now=Date.now(),actor='guild-war-import',log=console.log}={}){
  const load=loader({DB:db}),v=load('lib/vip-weekly.ts');
  const current=await v.readWeekly(db),roster=await v.readRoster(db),score=await v.readScoreRoster(db,roster.members);
- const byGame=new Map(score.map(m=>[m.gameId,m])),missing=[],seen=new Set();
- const rows=input.rows.map(r=>{const m=byGame.get(String(r.gameId));if(!m){missing.push(r.name||r.gameId);return null;}
+ const byGame=new Map(score.map(m=>[m.gameId,m])),byMember=new Map(score.map(m=>[m.memberId,m])),missing=[],seen=new Set();
+ // 2026-12-13: rows may name the member ID (from the site's AI prompt) instead of the game ID.
+ const rows=input.rows.map(r=>{const m=r.memberId?byMember.get(String(r.memberId)):byGame.get(String(r.gameId));if(!m){missing.push(r.name||r.gameId);return null;}
   if(seen.has(m.memberId))throw Error('같은 회원이 두 번 들어 있습니다: '+(r.name||r.gameId));seen.add(m.memberId);
   return {memberId:m.memberId,nickname:m.nickname,points:r.points};}).filter(Boolean);
  const currentIds=new Set(roster.members.filter(m=>m.current).map(m=>m.memberId));
