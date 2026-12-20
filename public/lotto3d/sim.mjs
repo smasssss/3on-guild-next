@@ -3,6 +3,8 @@
 // - 기기마다 값이 달라질 수 있는 수학 함수는 쓰지 않습니다(사칙연산과 제곱근만).
 export const HZ=240,DT=1/HZ;
 export const MIN_BALLS=2,MAX_BALLS=60,MAX_NUMBER=999;
+// 2026-12-20 사용자 결정: 길드원 명단으로 뽑을 때는 공(사람)을 100개까지 넣습니다. 60개 이하는 예전과 똑같이 놓여 옛 기록이 그대로 다시 보입니다.
+export const MAX_NAMES=100;
 export function rng(seedHex){let a=parseInt(seedHex,16)>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 // 설정 1판. 값을 바꾸면 새 판 번호를 씁니다(옛 기록은 옛 값으로 다시 봄).
 export const LOTTO_V1=Object.freeze({R:0.17,cy:0.20,ballR:0.019,mass:0.0027,mixSeconds:3.0,gapSeconds:1.5,gapFast:1.0,waitSeconds:4.0,capR:0.05,jet:62,jetWidth:0.05,inflow:26,gust:22,rest:0.72,friction:0.2});
@@ -25,7 +27,7 @@ export function createLotto(RAPIER,numbers,count,seedHex,m=LOTTO_V1){
  const fixed=world.createRigidBody(RAPIER.RigidBodyDesc.fixed()),shell=icosphere(m.R+0.004,m.cy,2);
  world.createCollider(RAPIER.ColliderDesc.trimesh(shell.verts,shell.idx).setFriction(m.friction).setRestitution(m.rest),fixed);
  // 공을 통 아래쪽에 층층이 놓음(어느 공이 어느 자리인지는 추첨 번호로 섞음)
- const spots=[],pitch=m.ballR*2.25;for(let layer=0;spots.length<MAX_BALLS+12;layer++){const y=m.cy-m.R*0.62+layer*pitch,rr=m.R*m.R-(y-m.cy)*(y-m.cy),lim=Math.sqrt(Math.max(0,rr))-m.ballR*1.6;
+ const spots=[],pitch=m.ballR*2.25;for(let layer=0;spots.length<Math.max(MAX_BALLS,n)+12;layer++){const y=m.cy-m.R*0.62+layer*pitch,rr=m.R*m.R-(y-m.cy)*(y-m.cy),lim=Math.sqrt(Math.max(0,rr))-m.ballR*1.6;
   for(let ix=-6;ix<=6;ix++)for(let iz=-6;iz<=6;iz++){const x=ix*pitch+(layer%2)*pitch/2,z=iz*pitch+(layer%2)*pitch/2;if(x*x+z*z<=lim*lim)spots.push({x,y,z});}}
  const use=spots.slice(0,n);for(let i=n-1;i>0;i--){const j=Math.floor(rand()*(i+1));[use[i],use[j]]=[use[j],use[i]];}
  const balls=numbers.map((number,i)=>{const s=use[i];

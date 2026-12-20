@@ -407,3 +407,5 @@ html.site-locked .login{background:var(--bg)}
 .ns-guide{margin:10px 0;padding:12px 14px;border-radius:12px;background:#FFF1F2;border:2px solid #E11D48;color:#9F1239;font-size:15px;line-height:1.55}
 .ns-tpl-edit{margin-top:8px}.ns-tpl-edit input,.ns-tpl-edit textarea{border:2px solid #E11D48!important;box-shadow:0 0 0 3px rgba(225,29,72,.12)}
 .ns-fold{margin-top:10px}.ns-fold>summary{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;border:2px solid var(--line,rgba(0,0,0,.15));font-weight:700;cursor:pointer;background:var(--soft,rgba(0,0,0,.03))}
+/* 2026-12-20 로또 추첨기: 길드원 명단으로 뽑기 */
+.lt-who{font-weight:700}.lt-pick{display:inline-flex;align-items:center;gap:4px;margin-right:6px}#ltNames{width:100%;box-sizing:border-box;min-height:9em}

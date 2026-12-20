@@ -33,5 +33,17 @@ const draw=(over={})=>({id:'c1b2c3d4-0000-4000-8000-000000000001',seed:'00c51d27
  const html=fs.readFileSync('public/legacy.html','utf8');assert.match(html,/<script src="\/treadmill-race\.js\?v=\d+" defer><\/script><script src="\/lotto-draw\.js\?v=\d+" defer><\/script>/);
  assert.match(fs.readFileSync('public/treadmill-race.js','utf8'),/root\.gameSwitch=\{add\(/);assert.match(fs.readFileSync('public/lotto-draw.js','utf8'),/root\.gameSwitch\.add\('lotto','로또 추첨기'/);
  for(const file of ['play.html','play.mjs','play.css','worker.mjs','sim.mjs'])assert.ok(fs.existsSync('public/lotto3d/'+file),file);
+ // 5) 2026-12-20 user decision: draw from a guild member list. Name i is ball i (1..N), up to 100 names; the names are kept in the record.
+ const names=Array.from({length:96},(_,i)=>'길드원'+(i+1));
+ const named=lib.validateLotto(draw({from:1,to:96,count:3,numbers:[72,30,1],names}));assert.deepEqual(named.names,names);assert.deepEqual(named.numbers,[72,30,1]);
+ assert.equal(lib.validateLotto(draw()).names,undefined,'number draws carry no names');
+ for(const [over,why] of [[{from:1,to:101,count:1,numbers:[1],names:Array.from({length:101},(_,i)=>'n'+i)},/명단/],[{from:1,to:3,count:1,numbers:[1],names:['a','a','b']},/명단/],[{from:1,to:2,count:1,numbers:[1],names:['a',' b']},/명단/],
+  [{from:1,to:2,count:1,numbers:[1],names:['a','x'.repeat(41)]},/명단/],[{from:2,to:3,count:1,numbers:[2],names:['a','b']},/번호 범위/],[{from:1,to:3,count:1,numbers:[1],names:['a','b']},/번호 범위/],[{from:1,to:96,count:1,numbers:[97],names}, /뽑힌 번호/]])
+  assert.throws(()=>lib.validateLotto(draw(over)),why,JSON.stringify(over).slice(0,80));
+ assert.match(ui.check(1,96,3),/60개까지/,'number draws keep the 60-ball limit');
+ assert.deepEqual(ui.parseNames(' 어서³ᴼᴺ \n\n테스³ᴼᴺ,어서³ᴼᴺ\n공 주 '),['어서³ᴼᴺ','테스³ᴼᴺ','공 주'],'one per line or comma, trimmed, blank lines and repeats dropped');
+ assert.equal(ui.checkNames(names,3),null);assert.match(ui.checkNames(['a'],1),/2명 이상/);assert.match(ui.checkNames(Array.from({length:101},(_,i)=>'n'+i),1),/100명까지/);assert.match(ui.checkNames(names,97),/뽑을 인원/);assert.match(ui.checkNames(names,NaN),/숫자/);
+ assert.equal(ui.MAX_NAMES,lib.MAX_NAMES);
+ r=await post({revision:1,mutation:'d'.repeat(32),draw:draw({id:'c1b2c3d4-0000-4000-8000-000000000003',from:1,to:96,count:3,numbers:[72,30,1],names})});body=await r.json();assert.equal(r.status,200,JSON.stringify(body));assert.deepEqual(body.draws[0].names,names,'names saved with the draw');
  console.log('PASS: 로또 추첨기 records validated (distinct numbers in range, drawn order kept), own document kind, admin-only save, input checks, wired into the 추첨 게임 tab');
 })().catch(e=>{console.error(e);process.exitCode=1;});

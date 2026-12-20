@@ -1,21 +1,24 @@
 // 로또 추첨기 한 판: 둥근 통 안에서 번호 공이 바람에 날려 섞이다가 하나씩 뽑혀 나옵니다.
-// 주소 뒤 #… 에 {seed, from, to, count, expect?:[번호…], hold?} 를 받아 시작합니다. 같은 seed 면 언제나 같은 결과입니다.
+// 주소 뒤 #… 에 {seed, from, to, count, expect?:[번호…], hold?, names?:[이름…]} 를 받아 시작합니다. names 가 있으면 i번 공이 i번째 이름입니다. 같은 seed 면 언제나 같은 결과입니다.
 import * as THREE from 'three';
 import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
-import {LOTTO_V1 as M,MIN_BALLS,MAX_BALLS} from './sim.mjs';
+import {LOTTO_V1 as M,MIN_BALLS,MAX_BALLS,MAX_NAMES} from './sim.mjs?v=2';
 const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms));
 let input;try{input=JSON.parse(decodeURIComponent(location.hash.slice(1)));}catch{input=null;}
 const okInt=v=>Number.isSafeInteger(v);
-if(!input||!/^[0-9a-f]{8}$/.test(input.seed||'')||!okInt(input.from)||!okInt(input.to)||!okInt(input.count)||input.to-input.from+1<MIN_BALLS||input.to-input.from+1>MAX_BALLS||input.count<1||input.count>input.to-input.from+1){$('waitText').textContent='추첨 정보를 읽지 못했습니다.';document.querySelector('.spin').style.display='none';throw new Error('bad input');}
+const names=input&&Array.isArray(input.names)&&input.names.length===input.to-input.from+1&&input.from===1&&input.names.every(x=>typeof x==='string')?input.names:null;
+if(!input||!/^[0-9a-f]{8}$/.test(input.seed||'')||!okInt(input.from)||!okInt(input.to)||!okInt(input.count)||input.to-input.from+1<MIN_BALLS||input.to-input.from+1>(names?MAX_NAMES:MAX_BALLS)||input.count<1||input.count>input.to-input.from+1){$('waitText').textContent='추첨 정보를 읽지 못했습니다.';document.querySelector('.spin').style.display='none';throw new Error('bad input');}
 const {seed,from,to,count}=input,n=to-from+1,fast=!!input.fast;
-$('sub').textContent=`${from}~${to} 중 ${count}개`;
+if(names)document.querySelector('#result h2').textContent='뽑힌 사람';
+$('sub').textContent=names?`길드원 ${n}명 중 ${count}명`:`${from}~${to} 중 ${count}개`;
 const toParent=m=>{try{if(parent!==window)parent.postMessage({source:'lotto3d',...m},location.origin);}catch{}};
 // 공 색: 번호대별(한국 로또처럼 1~10 노랑, 11~20 파랑, 21~30 빨강, 31~40 회색, 41~ 초록, 그 뒤는 되풀이)
 const COLORS=['#fbc400','#69c8f2','#ff7272','#aaaaaa','#b0d840','#c39bf5'];
 export const colorOf=num=>COLORS[Math.floor((Math.max(1,num)-1)/10)%COLORS.length];
-const chip=num=>`<span class="num" style="background:${colorOf(num)}">${num}</span>`;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chip=num=>`<span class="num" style="background:${colorOf(num)}">${num}</span>`+(names?`<b class="who">${esc(names[num-1])}</b>`:'');
 
-const worker=new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
+const worker=new Worker(new URL('./worker.mjs?v=2',import.meta.url),{type:'module'});
 let data=null,failed=null,progress=0;const waiters=[];
 worker.onmessage=e=>{const m=e.data;if(m.type==='done')data=m;else if(m.type==='progress')progress=m.drawn;else if(m.type==='error')failed=m.message;for(const w of waiters.splice(0))w();};
 worker.onerror=e=>{failed=e.message||'계산 오류';for(const w of waiters.splice(0))w();};

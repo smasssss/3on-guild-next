@@ -13,6 +13,8 @@ for(const [seed,from,to,count,want] of GOLD){const got=draw(seed,from,to,count);
  assert.ok(got.times[0]>=LOTTO_V1.mixSeconds-1e-9,'nothing is drawn before the mixing time');
  for(let i=1;i<count;i++)assert.ok(got.times[i]-got.times[i-1]>=gapOf(count)-1e-9,'the outlet rests between two balls');}
 assert.deepEqual(draw('00c51d27',1,45,6).numbers,GOLD[0][4],'computing the same draw twice gives the same numbers');
+// 2026-12-20: member-list draws may hold up to 100 balls; more balls get more starting spots, while draws of 60 or fewer stay exactly as above.
+assert.deepEqual(draw('00beef01',1,96,10).numbers,[72,30,1,18,24,48,60,85,2,9],'a 96-ball draw replays exactly');
 // No favourite ball: over many seeds the first ball out is spread over the range, and a ball reaches the outlet without the fallback.
 const first=new Map();let waited=0;for(let s=0;s<60;s++){const got=draw(((s*40503+0xbeef01)>>>0).toString(16).padStart(8,'0'),1,45,1);first.set(got.numbers[0],(first.get(got.numbers[0])||0)+1);if(got.times[0]>LOTTO_V1.mixSeconds+LOTTO_V1.waitSeconds-0.01)waited++;}
 assert.ok(first.size>=25,'first balls are spread: '+first.size+' different numbers in 60 draws');assert.ok(Math.max(...first.values())<=6,'no number comes first too often');assert.ok(waited<=2,'a ball reaches the outlet by itself');

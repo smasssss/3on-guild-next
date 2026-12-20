@@ -1,6 +1,6 @@
 // 로또 추첨기 계산 전담 일꾼: 추첨 전체를 미리 계산해 화면 쪽에 넘깁니다.
 import RAPIER from '../treadmill3d/vendor/rapier.mjs';
-import {createLotto,rangeOf,HZ} from './sim.mjs';
+import {createLotto,rangeOf,HZ} from './sim.mjs?v=2';
 const ready=RAPIER.init(),EVERY=HZ/60;
 self.onmessage=async e=>{
  try{const {seed,from,to,count}=e.data;await ready;
