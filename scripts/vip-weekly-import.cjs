@@ -33,7 +33,11 @@ async function importWeekly(db,input,{now=Date.now(),actor='guild-war-import',lo
  const current=await v.readWeekly(db),roster=await v.readRoster(db),score=await v.readScoreRoster(db,roster.members);
  const byGame=new Map(score.map(m=>[m.gameId,m])),byMember=new Map(score.map(m=>[m.memberId,m])),missing=[],seen=new Set();
  // 2026-12-13: rows may name the member ID (from the site's AI prompt) instead of the game ID.
- const rows=input.rows.map(r=>{const m=r.memberId?byMember.get(String(r.memberId)):byGame.get(String(r.gameId));if(!m){missing.push(r.name||r.gameId);return null;}
+ // 2026-12-21: rows with neither are matched by nickname: exact first, then ignoring spaces/letter width/case,
+ // and only when exactly one current member matches (otherwise the row is reported and nothing is saved).
+ const key=v=>String(v||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+ const currentScore=score.filter(m=>m.current),byName=name=>{const exact=currentScore.filter(m=>m.nickname===name);if(exact.length===1)return exact[0];const loose=currentScore.filter(m=>key(m.nickname)===key(name));return loose.length===1?loose[0]:undefined;};
+ const rows=input.rows.map(r=>{const m=r.memberId?byMember.get(String(r.memberId)):r.gameId?byGame.get(String(r.gameId)):byName(r.name);if(!m){missing.push(r.name||r.gameId);return null;}
   if(seen.has(m.memberId))throw Error('같은 회원이 두 번 들어 있습니다: '+(r.name||r.gameId));seen.add(m.memberId);
   return {memberId:m.memberId,nickname:m.nickname,points:r.points};}).filter(Boolean);
  const currentIds=new Set(roster.members.filter(m=>m.current).map(m=>m.memberId));

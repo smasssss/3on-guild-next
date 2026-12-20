@@ -5,6 +5,8 @@ name: Import weekly guild-war points into Production (user-approved 2026-11-08)
 # Run 3 (2026-12-13, user-approved "저장하고 고쳐"): weekly points from the 2026-12-13 screenshots (rows by member ID),
 # then the shown nicknames 장이야→쟝이야, 사비비→샤비비, 타쪼야→타쯔야 (old names kept as aliases). Points first,
 # because the nickname fix moves the identity revision the points save is guarded by.
+# Run 4 (2026-12-21, user asked "길드전 점수 업데이트 시켜줘"): weekly points from the 2026-12-21 screenshots; rows without a
+# known member ID are matched by their exact current nickname. The nickname fix step is already done and only skips.
 # Same rules, backup and guards as 관리설정 > 길드전 주간 포인트. The data file's "apply" flag
 # decides: false = check only (nothing written), true = save. Reads a few thousand D1 rows.
 on:
@@ -28,11 +30,11 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Regression tests of the importer and the hold (no network)
         run: node tests/vip_weekly_import_regression.cjs && node tests/vip_weekly_hold_regression.cjs && node tests/nickname_fix_regression.cjs
-      - name: Import data/guildwar/2026-12-12.json
+      - name: Import data/guildwar/2026-12-19.json
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: node scripts/vip-weekly-import.cjs data/guildwar/2026-12-12.json
+        run: node scripts/vip-weekly-import.cjs data/guildwar/2026-12-19.json
       - name: Correct shown nicknames (data/nickname-fix/2026-12-13.json; skips fixes already done)
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
