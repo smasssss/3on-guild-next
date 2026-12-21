@@ -52,5 +52,8 @@
   const pointer=pointerFromRecords((state.records||[]).filter(r=>r.date<week[0]),0,state);
   return plan({week,records,rotation,pointer,queue});
  }
- root.carriageNotice={...api,build};
+ // 공개 공지 페이지가 보이지 않는 창으로 이 페이지를 열어 계산을 빌려 쓸 때, 공유 자료를 다 받았는지 알려 줍니다(carriage-notice-remote.js)
+ /* global shared */
+ const ready=()=>typeof shared!=='undefined'&&shared.ready===true;
+ root.carriageNotice={...api,build,ready};
 })(typeof window!=='undefined'?window:globalThis);

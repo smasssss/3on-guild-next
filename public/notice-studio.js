@@ -162,7 +162,8 @@
   if(isDate(date))for(let k=0;k<days;k++){const d=addDays(date,k);h+=(k?'<div style="height:1em"></div>':'')+`<div>${DAYS[new Date(d+'T00:00:00Z').getUTCDay()]}요일 <span style="color:${TTABONG_COLOR};font-weight:700">따봉 비밀 퀘스트 서버</span></div><div style="height:1em"></div>`+'<div style="white-space:pre">'+ttabongServers(d).map(s=>`<span class="ns-link">${s}서버</span>`).join(TTABONG_GAP)+'</div>'+'<div>↑원하는 서버를 누르면 이동됩니다↑</div>';}
   else h+='<p class="sub">날짜를 고르세요.</p>';
   $('nsTbPreview').innerHTML=h+'</div>';}
- /* 마차 로테이션 공지(2026-12-09 사용자 요청): 관리 페이지에서만(carriage-notice.js가 있을 때) 보입니다.
+ /* 마차 로테이션 공지(2026-12-09 사용자 요청): carriage-notice.js가 있을 때 보입니다.
+    2026-12-21 사용자 요청: 누구나 여는 공지 페이지에서도 고를 수 있습니다(carriage-notice-remote.js가 관리 페이지의 같은 계산을 빌려 씀).
     탭을 열 때마다 최신 운행 기록·순번·VIP 후보·명단 닉네임으로 이번 주 공지를 새로 만듭니다. */
  const CARRIAGE=()=>!!(root.carriageNotice&&root.carriageNotice.build);
  // 공지 템플릿(사이트 저장, 각자 아이디로 로그인)은 누구나 여는 공지 페이지에만 붙습니다(2026-12-09 사용자 결정).

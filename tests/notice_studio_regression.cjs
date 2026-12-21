@@ -85,4 +85,11 @@ const page=fs.readFileSync('public/notice.html','utf8');
 assert.ok(page.includes('<div id="noticeStandalone"></div>')&&/<script src="\/notice-studio\.js\?v=\d+" defer><\/script>/.test(page));
 assert.ok(page.includes('href="/legacy.html#settings"'),'the link to the guild management asks for the admin password');
 assert.ok(!/sharedRequest|fetch\(|\/api\//.test(page),'the page itself reads no site data (since 2026-12-09 its template list reads only /api/notice through notice-templates.js)');assert.ok(js.includes("standalone=$('noticeStandalone')"));
+// 2026-12-21 user request: the public notice page also offers the guild carriage rotation/VIP notice. It borrows the admin page's
+// own calculation through a hidden /legacy.html?embed=notice window (no second copy of the rules), and that window makes no
+// back-button history and no growth view.
+assert.ok(/<script src="\/carriage-notice-remote\.js\?v=\d+" defer><\/script><script src="\/notice-studio\.js\?v=\d+" defer><\/script>/.test(page),'the remote calculation loads before the notice studio');
+const remote=fs.readFileSync('public/carriage-notice-remote.js','utf8');assert.ok(remote.includes("'/legacy.html?embed=notice'")&&/inner\.build\(\)/.test(remote)&&!/method:'POST'|sharedWrite|fetch\(/.test(remote),'reads through the admin page calculation only');
+assert.ok(/root\.carriageNotice=\{\.\.\.api,build,ready\}/.test(fs.readFileSync('public/carriage-notice.js','utf8')),'the admin calculation reports when the shared data is loaded');
+const legacy=fs.readFileSync('public/legacy.html','utf8');assert.ok(/const OPS_EMBED=new URLSearchParams\(location\.search\)\.get\('embed'\)==='notice';/.test(legacy)&&legacy.includes('if(!OPS_EMBED){initGrowthFrame();initAppHistory();}'),'the hidden window adds no history');
 console.log('PASS: 길드 공지 만들기 builds the game notice code (server links at 500,500), parses one item per line, sorts and shows UTC');
