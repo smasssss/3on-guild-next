@@ -57,6 +57,7 @@ name: Promote roster sync to Production after a fresh Staging verification (user
 # Release 55 (user-approved 2026-12-11 "프로덕션에 올려줘"): 따봉 서버 공지 group B gains server 302 (290·291·292·302).
 # Release 56 (user-approved 2026-12-20 "프로덕션에 올려"): 로또 추첨기 can draw from a guild member list (뽑는 방식 select, one name per line, a button that fills in the current hourly roster, up to 100 balls for a list; number draws unchanged and old records replay the same); names shown in the draw screen, the result and the records, and saved with the record.
 # Release 57 (user-approved 2026-12-22 "Production 배포"): the public notice page (notice.html) also offers 마차 로테이션 공지, built by the admin page's own calculation in a hidden read-only /legacy.html?embed=notice window (no growth view, no history entry there); also lints the new carriage-notice-remote.js. (A run started by the unapproved 2026-12-21 push was cancelled during setup, before touching Staging or Production.)
+# Release 58 (user-approved 2026-12-26 "올려"): 마차관리 > 최근 변경 내역 · 되돌리기 lists each carriage save in plain words with a button that puts the carriage record back to the automatic backup taken just before that save (new admin-only /api/carriage/restore: current record backed up first, revision-guarded, nothing else touched).
 on:
   push:
     branches: [claude/new-session-narazy]
@@ -98,7 +99,7 @@ jobs:
           npx --no-install eslint lib/lotto.ts app/api/lotto/route.ts public/lotto-draw.js tests/lotto_regression.cjs tests/lotto_engine.mjs
           npx --no-install eslint lib/race.ts app/api/race/route.ts public/race-game.js public/race/sim.mjs public/race/view.mjs public/race/player.mjs public/race/timeline.mjs public/race/commentary.mjs tests/race_regression.cjs tests/race_engine.mjs
           npx --no-install eslint tests/admin_cleanup_regression.cjs
-          npx --no-install eslint lib/vip-adjust.ts app/api/carriage/adjust/route.ts public/ops-admin-tools.js tests/admin_tools_regression.cjs
+          npx --no-install eslint lib/vip-adjust.ts app/api/carriage/adjust/route.ts public/ops-admin-tools.js tests/admin_tools_regression.cjs app/api/carriage/restore/route.ts public/carriage-history.js tests/carriage_history_regression.cjs
           npx --no-install eslint public/canyon-roster.js tests/canyon_roster_regression.cjs
           npx --no-install eslint public/notice-studio.js public/carriage-notice-remote.js public/admin-menu.js public/site-gate.js tests/notice_studio_regression.cjs tests/admin_menu_regression.cjs tests/site_gate_regression.cjs public/carriage-notice.js tests/carriage_notice_regression.cjs public/notice-accounts.js public/notice-templates.js lib/notice-templates.ts app/api/notice/route.ts tests/notice_templates_regression.cjs
           npx --no-install tsc --noEmit
@@ -131,6 +132,7 @@ jobs:
           node tests/race_engine.mjs
           node tests/admin_cleanup_regression.cjs
           node tests/admin_tools_regression.cjs
+          node tests/carriage_history_regression.cjs
           node tests/canyon_roster_regression.cjs
           node tests/notice_studio_regression.cjs
           node tests/carriage_notice_regression.cjs
