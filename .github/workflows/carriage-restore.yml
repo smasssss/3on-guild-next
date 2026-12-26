@@ -2,6 +2,7 @@ name: Check or restore Production 마차·VIP 운영기록 from its automatic ba
 # 2026-12-26 (user asked "기록은 클라우드 플레어 로그인해서 되돌려줘"): the carriage record changed about an hour ago
 # without the user. Run 1 only lists the recent saves (check only, nothing written). A restore runs only when the
 # data file names the backup, the expected current revision and "apply": true after the user approves that point.
+# Run 2 (user-approved 2026-12-26 "응"): restore to revision 146, the state just before the 10:39 KST saves.
 # Same safety as 관리설정 > 선택한 DB 백업 복구: current record backed up first, revision-guarded, nothing else touched.
 on:
   push:
