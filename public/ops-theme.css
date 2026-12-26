@@ -409,3 +409,5 @@ html.site-locked .login{background:var(--bg)}
 .ns-fold{margin-top:10px}.ns-fold>summary{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;border:2px solid var(--line,rgba(0,0,0,.15));font-weight:700;cursor:pointer;background:var(--soft,rgba(0,0,0,.03))}
 /* 2026-12-20 로또 추첨기: 길드원 명단으로 뽑기 */
 .lt-who{font-weight:700}.lt-pick{display:inline-flex;align-items:center;gap:4px;margin-right:6px}#ltNames{width:100%;box-sizing:border-box;min-height:9em}
+/* 2026-12-26 마차관리 > 최근 변경 내역 */
+#carriageHistoryList{margin-top:10px;display:grid;gap:8px}.ch-item{border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px}.ch-lines{margin:6px 0 0;padding-left:18px;font-size:.92em;line-height:1.5}.ch-item .actions{margin-top:6px}
