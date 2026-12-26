@@ -1,0 +1,31 @@
+name: Check or restore Production 마차·VIP 운영기록 from its automatic backup
+# 2026-12-26 (user asked "기록은 클라우드 플레어 로그인해서 되돌려줘"): the carriage record changed about an hour ago
+# without the user. Run 1 only lists the recent saves (check only, nothing written). A restore runs only when the
+# data file names the backup, the expected current revision and "apply": true after the user approves that point.
+# Same safety as 관리설정 > 선택한 DB 백업 복구: current record backed up first, revision-guarded, nothing else touched.
+on:
+  push:
+    branches: [claude/new-session-narazy]
+    paths: ['.github/workflows/carriage-restore.yml', 'data/carriage-restore/**']
+permissions:
+  contents: read
+concurrency:
+  group: carriage-restore
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Regression test of the restore runner (no network)
+        run: node tests/carriage_restore_regression.cjs
+      - name: Check (or restore) data/carriage-restore/2026-12-26.json
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/carriage-restore.cjs data/carriage-restore/2026-12-26.json
