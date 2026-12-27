@@ -20,7 +20,8 @@ const base=JSON.parse(fs.readFileSync('tests/fixtures/lastasylum-50373046.json',
  await assert.rejects(importRoster(f.db,{...input,apply:true,guildPower:1},opt),/합계/);
  await assert.rejects(importRoster(f.db,{...input,apply:true,rows:[...rows,{name:'모르는사람',rank:1,power:1}]},opt),/찾지 못했습니다/);
  assert.equal(count('SELECT COUNT(*) n FROM growth_hourly_observations'),before.length,'refusals write nothing');
- const r=await importRoster(f.db,{...input,apply:true},opt);assert.equal(r.status,'saved');assert.equal(r.current,base.roster.length-1,'one left; the newcomer still needs the site\'s 3 confirmations');
+ const r=await importRoster(f.db,{...input,apply:true},opt);assert.equal(r.status,'saved');assert.equal(r.current,base.roster.length,'the user list settles one leaver and one newcomer at once');
+ {const now3=await f.load('lib/growth-roster.ts').completeRoster(f.db);assert.deepEqual(now3.pending,[]);assert(!now3.gameIds.includes(gone.id)&&now3.gameIds.includes('999000111'));}
  assert.deepEqual(f.sql.prepare('SELECT * FROM growth_hourly_observations ORDER BY rowid').all().slice(0,before.length),before,'earlier rows untouched');
  assert.equal(count('SELECT COUNT(*) n FROM growth_external_ids WHERE departed_at IS NOT NULL'),1);
  assert.equal(f.sql.prepare('SELECT display_name n FROM growth_members WHERE member_id=?').get(ext.get(renamed.id)).n,'바뀐이름');
@@ -30,8 +31,9 @@ const base=JSON.parse(fs.readFileSync('tests/fixtures/lastasylum-50373046.json',
  for(let i=0;i<4;i++)assert.equal((await send(structuredClone(stuck))).status,'stale','the stuck source cannot overwrite the newer list');
  for(let i=0;i<4;i++)assert.equal((await send(structuredClone(frozen))).status,'duplicate');
  assert.deepEqual(await members(),kept,'old data arriving again does not change the roster');
+ {const once=t+3_600_000,p={...structuredClone(frozen),asOf:Math.floor(once/1000)-60,roster:frozen.roster.filter(r=>r.id!==gone.id),members:frozen.members-1};await send(p);assert((await members()).includes('game_50373046_999000111'),'one later absence does not remove a listed person');}
  // The source recovers with newer data that still lists the departed person: the person stays out until an admin reviews it.
  for(let i=0;i<4;i++)await send({...structuredClone(stuck),asOf:Math.floor(t/1000)+3000});
- assert(!(await members()).includes(ext.get(gone.id)));assert((await members()).includes('game_50373046_999000111'),'the newcomer joins after 3 normal collections');
+ assert(!(await members()).includes(ext.get(gone.id)));assert((await members()).includes('game_50373046_999000111'),'the newcomer stays');
  console.log('PASS: user roster import checks first, adds one observation, confirms only the listed leavers and keeps history');
 })().catch(e=>{console.error(e);process.exitCode=1;});

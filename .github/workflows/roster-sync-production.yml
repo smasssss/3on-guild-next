@@ -58,6 +58,7 @@ name: Promote roster sync to Production after a fresh Staging verification (user
 # Release 56 (user-approved 2026-12-20 "프로덕션에 올려"): 로또 추첨기 can draw from a guild member list (뽑는 방식 select, one name per line, a button that fills in the current hourly roster, up to 100 balls for a list; number draws unchanged and old records replay the same); names shown in the draw screen, the result and the records, and saved with the record.
 # Release 57 (user-approved 2026-12-22 "Production 배포"): the public notice page (notice.html) also offers 마차 로테이션 공지, built by the admin page's own calculation in a hidden read-only /legacy.html?embed=notice window (no growth view, no history entry there); also lints the new carriage-notice-remote.js. (A run started by the unapproved 2026-12-21 push was cancelled during setup, before touching Staging or Production.)
 # Release 58 (user-approved 2026-12-26 "올려"): 마차관리 > 최근 변경 내역 · 되돌리기 lists each carriage save in plain words with a button that puts the carriage record back to the automatic backup taken just before that save (new admin-only /api/carriage/restore: current record backed up first, revision-guarded, nothing else touched).
+# Release 59 (user-approved 2026-12-27 "명단은 고쳐서 올려줘"): a complete member list sent by the user (run kind user-list) settles joins and leaves at once; afterwards the 3-collection rule continues from it.
 on:
   push:
     branches: [claude/new-session-narazy]
@@ -116,6 +117,7 @@ jobs:
           node tests/collection_format_regression.cjs
           node tests/growth_auto_ui_regression.cjs
           node tests/departure_candidates_regression.cjs
+          node tests/user_roster_import_regression.cjs
           node tests/vip_guard_read_budget.cjs
           node tests/vip_weekly_import_regression.cjs
           node tests/save_recovery_regression.cjs

@@ -8,15 +8,18 @@
 // snapshot never removes anyone.
 // A roster stored while lastasylum.gg was unavailable (tracker only, marked rosterPartial) can miss
 // members, so it is left out of the presence sequence: it neither counts nor resets (2026-11-15).
+// A complete member list sent by the user (run kind 'user-list', scripts/user-roster-import.cjs) settles
+// presence at once, both ways; afterwards the 3-collection rule starts again from it (2026-12-27).
+export const USER_LIST='user-list';
 export const CONFIRMATIONS=3;
 // Bounded read: twelve stored rosters are enough to settle a 3-collection rule.
 export const ROSTER_WINDOW=12;
 const HOUR=3_600_000;
 export type RosterMember={member_id:string;game_id:string;display_name:string;legacy_canonical:string|null;source_name:string;rank:string|null;level:number|null};
-export type Collection={key:string;snapshot_id:string;run_id:string|null;called_at:number|null;source_as_of:number};
+export type Collection={key:string;snapshot_id:string;run_id:string|null;called_at:number|null;source_as_of:number;userList?:boolean};
 export type Evidence={run_id:string|null;snapshot_id:string;called_at:number|null};
 export type PendingChange={game_id:string;member_id:string|null;name:string;change:'join'|'leave';confirmations:number;required:number;evidence:Evidence[]};
-type SnapshotRow={snapshot_id:string;source_as_of:number;received_at:number;accepted_at:number;member_count:number;run_id:string;called_at:number|null};
+type SnapshotRow={snapshot_id:string;source_as_of:number;received_at:number;accepted_at:number;member_count:number;run_id:string;called_at:number|null;trigger_kind:string|null};
 export type ObservedRow={snapshot_id:string;game_id:string;source_name:string;rank:string|null;level:number|null;status:string;member_id:string|null;identity_status:string|null;departed_at:number|null;display_name:string|null;legacy_canonical:string|null};
 // Most recent run of CONFIRMATIONS equal results wins; before any such run, the initial state.
 export function settledPresence(sequence:boolean[],initial=sequence[0]){
@@ -42,7 +45,7 @@ export async function rosterHistory(db:D1Database,cutoff?:number){
  let byDb=presenceCache.get(db as object);if(!byDb){byDb=new Map();presenceCache.set(db as object,byDb);}
  let presence=byDb.get(cacheKey);
  if(!presence){
-  const snapshots=(await bindCut(db.prepare(`SELECT s.snapshot_id,s.source_as_of,s.received_at,s.accepted_at,s.member_count,s.run_id,r.called_at FROM growth_auto_snapshots s LEFT JOIN growth_auto_runs r ON r.run_id=s.run_id WHERE json_extract(r.raw_json,'$.rosterPartial') IS NOT 1${scope.replace(' WHERE ',' AND ').replaceAll('source_as_of','s.source_as_of').replaceAll('received_at','s.received_at').replaceAll('accepted_at','s.accepted_at')} ORDER BY s.source_as_of DESC LIMIT ${ROSTER_WINDOW}`)).all<SnapshotRow>()).results.reverse();
+  const snapshots=(await bindCut(db.prepare(`SELECT s.snapshot_id,s.source_as_of,s.received_at,s.accepted_at,s.member_count,s.run_id,r.called_at,r.trigger_kind FROM growth_auto_snapshots s LEFT JOIN growth_auto_runs r ON r.run_id=s.run_id WHERE json_extract(r.raw_json,'$.rosterPartial') IS NOT 1${scope.replace(' WHERE ',' AND ').replaceAll('source_as_of','s.source_as_of').replaceAll('received_at','s.received_at').replaceAll('accepted_at','s.accepted_at')} ORDER BY s.source_as_of DESC LIMIT ${ROSTER_WINDOW}`)).all<SnapshotRow>()).results.reverse();
   if(!snapshots.length)return null;
   const ids=JSON.stringify(snapshots.map(s=>s.snapshot_id)),oldest=Math.min(...snapshots.map(s=>s.received_at));
   const [rowResult,repeatResult]=await Promise.all([
@@ -59,7 +62,8 @@ export async function rosterHistory(db:D1Database,cutoff?:number){
   const hourKey=(at:number|null,fallback:string)=>at==null?'snapshot:'+fallback:'hour:'+Math.floor(at/HOUR);
   const raw:Collection[]=[];
   for(const s of snapshots){
-   raw.push({key:hourKey(s.called_at,s.snapshot_id),snapshot_id:s.snapshot_id,run_id:s.called_at==null?null:s.run_id,called_at:s.called_at,source_as_of:s.source_as_of});
+   const userList=s.trigger_kind===USER_LIST;
+   raw.push({key:userList?'list:'+s.run_id:hourKey(s.called_at,s.snapshot_id),snapshot_id:s.snapshot_id,run_id:s.called_at==null?null:s.run_id,called_at:s.called_at,source_as_of:s.source_as_of,...(userList?{userList}:{})});
    for(const d of repeatResult.results.filter(d=>d.snapshot_id===s.snapshot_id).sort((a,b)=>a.called_at-b.called_at))raw.push({key:hourKey(d.called_at,d.run_id),snapshot_id:s.snapshot_id,run_id:d.run_id,called_at:d.called_at,source_as_of:s.source_as_of});
   }
   // One confirmation per UTC hour: the last collection of that hour represents it.
@@ -92,12 +96,16 @@ export async function snapshotParticipants(db:D1Database,cutoff?:number){
 export async function completeRoster(db:D1Database,cutoff?:number){
  const [history,since]=await Promise.all([rosterHistory(db,cutoff),snapshotParticipants(db,cutoff)]);
  if(!history)return null;
- const {snapshot,collections,sequences,latest}=history;
+ const {snapshot,latest}=history;
+ // Everything before the newest user-sent list is history: presence is judged from that list on.
+ const from=Math.max(0,history.collections.findLastIndex(c=>c.userList)),collections=history.collections.slice(from);
+ const sequences=new Map([...history.sequences].map(([id,s])=>[id,s.slice(from)]));
+ const listAt=collections[0]?.userList?collections[0].called_at??collections[0].source_as_of:null;
  const confirmed:ObservedRow[]=[],pending:PendingChange[]=[],snapshotAdded:string[]=[];
  for(const [id,sequence] of sequences){
   const r=latest.get(id)!,now=sequence[sequence.length-1],present=settledPresence(sequence);
   // A Sunday snapshot participant stays until 3 absent collections follow the upload.
-  if(!present&&r.member_id&&since.has(r.member_id)){
+  if(!present&&r.member_id&&since.has(r.member_id)&&!(listAt!==null&&listAt>since.get(r.member_id)!)){
    const after=collections.map((c,i)=>[c,sequence[i]] as const).filter(([c])=>(c.called_at??c.source_as_of)>since.get(r.member_id!)!);
    if(settledPresence(after.map(([,p])=>p),true)){
     snapshotAdded.push(r.member_id);confirmed.push(r);

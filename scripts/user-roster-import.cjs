@@ -53,10 +53,8 @@ async function importRoster(db,input,{now=Date.now(),actor='user-roster-import',
  if(saved.status!=='accepted')throw Error('명단이 정상 저장되지 않았습니다: '+saved.status);
  // Same three writes as the admin's 탈퇴 확정, one guarded batch per person.
  for(const g of gone){
-  const event=await db.prepare("SELECT event_id FROM growth_auto_events WHERE event_id=? AND status='pending'").bind(saved.snapshot_id+'_departure_candidate_'+g.game_id).first();
-  if(!event)throw Error('탈퇴 후보가 없습니다: '+g.source_name);
   await db.batch([
-   db.prepare("INSERT INTO growth_tx_guards VALUES(?,CASE WHEN EXISTS(SELECT 1 FROM growth_auto_events WHERE event_id=? AND status='pending') THEN 1 ELSE NULL END,?)").bind('review_'+crypto.randomUUID(),event.event_id,new Date(now).toISOString()),
+   db.prepare("INSERT INTO growth_tx_guards VALUES(?,CASE WHEN EXISTS(SELECT 1 FROM growth_external_ids WHERE game_id=? AND departed_at IS NULL) THEN 1 ELSE NULL END,?)").bind('review_'+crypto.randomUUID(),g.game_id,new Date(now).toISOString()),
    db.prepare('UPDATE growth_external_ids SET departed_at=?,updated_at=? WHERE game_id=?').bind(now,now,g.game_id),
    db.prepare("UPDATE growth_auto_events SET status='resolved',actor=?,reason=COALESCE(reason,'')||?,after_json=json_set(COALESCE(after_json,'{}'),'$.decision','confirm_departure') WHERE kind='departure_candidate' AND game_id=? AND status='pending'").bind(actor,' / 사용자가 보낸 전체 명단과 변동 내역으로 탈퇴 확정',g.game_id),
   ]);
