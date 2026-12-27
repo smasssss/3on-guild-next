@@ -1,5 +1,5 @@
 name: Read why the hourly collection is refused (read only)
-# 2026-12-27 (user asked "살펴봐"). Only SELECTs on the stored Production collection log; no external API call, no write.
+# 2026-12-27 (user asked "살펴봐", then whether .gg is stuck too). One .gg request at most; SELECTs only, no write.
 on:
   push:
     branches: [claude/new-session-narazy]

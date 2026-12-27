@@ -1,30 +1,27 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS runner, like scripts/vip-weekly-import.cjs. */
-// 2026-12-27 (user asked "살펴봐"): why the hourly collection is refused. Read only: SELECT statements on the stored
-// collection log, no external API call. Prints statuses, reasons and which stored rows break which rule.
+// 2026-12-27 (user asked whether .gg is stuck at the same point as our last stored roster). One .gg request, then
+// only SELECTs: compares .gg's total power now with the last raw roster we received. Writes nothing.
 const {remoteD1}=require('./vip-weekly-import.cjs');
-const ok=(n,max=999_999_999_999)=>Number.isSafeInteger(n)&&n>=0&&n<=max,iso=t=>t?new Date(t).toISOString().slice(0,16):'-';
+const iso=t=>t?new Date(t).toISOString().slice(0,16):'-';
 (async()=>{
  const db=remoteD1(process.env.CLOUDFLARE_ACCOUNT_ID,'31e3bbb6-2860-40cb-9390-d989d37f11c2',process.env.CLOUDFLARE_API_TOKEN);
- const runs=(await db.prepare('SELECT run_id,called_at,status,http_status,error,length(raw_json) size FROM growth_auto_runs WHERE called_at>=? ORDER BY called_at').bind(Date.parse('2026-12-24T12:00:00Z')).all()).results;
- let prev='',n=0;for(const r of runs){const k=[r.status,r.http_status,r.error].join(' | ');if(k!==prev){if(prev)console.log('    ×'+n);console.log(iso(r.called_at)+' '+k+' | bytes '+r.size);prev=k;n=0;}n++;}console.log('    ×'+n);
- const bad=runs.filter(r=>r.status==='invalid'&&r.size);
- for(const r of [bad[0],bad.at(-1)].filter(Boolean)){
-  const s=JSON.parse((await db.prepare('SELECT raw_json FROM growth_auto_runs WHERE run_id=?').bind(r.run_id).first()).raw_json);
-  console.log('RUN '+iso(r.called_at)+' keys '+Object.keys(s).join(',')+' · '+JSON.stringify({id:s.id,server:s.server,tag:s.tag,asOf:s.asOf,asOfTime:ok(s.asOf)?iso(s.asOf*1000):null,power:s.power,members:s.members,roster:s.roster?.length,source:s.source,filled:s.filledFromGg?.length}));
-  const ids=new Set();let shown=0;for(const p of s.roster||[]){const why=[];
-   if(typeof p.id!=='string'||!/^\d{1,24}$/.test(p.id))why.push('id');if(ids.has(p.id))why.push('duplicate id');ids.add(p.id);
-   if(typeof p.name!=='string'||!p.name.trim()||p.name.length>100)why.push('name');if(!ok(p.power))why.push('power');if(!ok(p.castle,999)||p.castle<1)why.push('castle');
-   if(p.rank!=null&&(!Number.isInteger(p.rank)||p.rank<1||p.rank>5))why.push('rank');if(p.activity!=null&&!ok(p.activity))why.push('activity');if(p.kills!=null&&!ok(p.kills))why.push('kills');
-   if(p.joined!=null&&p.joined!==-1&&(!ok(p.joined,9_999_999_999_999)||p.joined>r.called_at+300_000))why.push('joined');
-   if(why.length&&shown++<8)console.log('  BAD '+why.join(',')+' '+JSON.stringify(p));}
-  console.log('  rows breaking a rule: '+shown);
+ const run=await db.prepare("SELECT called_at,raw_json FROM growth_auto_runs WHERE raw_json IS NOT NULL AND called_at>=? ORDER BY called_at DESC LIMIT 1").bind(Date.now()-86400e3).first();
+ const ours=JSON.parse(run.raw_json),filled=new Set(ours.filledFromGg||[]),mine=new Map(ours.roster.map(p=>[p.id,p]));
+ const res=await fetch('https://lastasylum.gg/api/alliance/50373046',{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 (compatible; guild-roster-check)'},signal:AbortSignal.timeout(25000)});
+ console.log('.gg HTTP '+res.status);if(!res.ok)throw Error('gg unavailable');
+ const gg=await res.json();
+ console.log('ours: run '+iso(run.called_at)+' asOf '+iso(ours.asOf*1000)+' members '+ours.roster.length+' power '+ours.power);
+ console.log('.gg: keys '+Object.keys(gg).join(',')+' · asOf '+gg.asOf+' '+iso(gg.asOf*1000)+' members '+gg.roster.length+' power '+gg.power+' · row keys '+Object.keys(gg.roster[0]).join(','));
+ const both=gg.roster.filter(p=>mine.has(String(p.id))).map(p=>({name:p.name,gg:p.power,our:mine.get(String(p.id)).power,fromGg:filled.has(String(p.id))}));
+ for(const [label,list]of [['people whose stored value came from the tracker',both.filter(p=>!p.fromGg)],['people whose stored value came from .gg',both.filter(p=>p.fromGg)]]){
+  const up=list.filter(p=>p.gg>p.our),down=list.filter(p=>p.gg<p.our);
+  console.log(label+': '+list.length+' · same '+(list.length-up.length-down.length)+' · .gg higher '+up.length+' · .gg lower '+down.length);
+  for(const p of [...up,...down].sort((a,b)=>Math.abs(b.gg-b.our)-Math.abs(a.gg-a.our)).slice(0,8))console.log('   '+p.name+' ours '+p.our+' .gg '+p.gg+' ('+(p.gg-p.our)+')');
  }
- // Same frozen tracker time: which stored rows still changed, and did they come from .gg?
- const load=async r=>JSON.parse((await db.prepare('SELECT raw_json FROM growth_auto_runs WHERE run_id=?').bind(r.run_id).first()).raw_json);
- const picks=[0,.2,.4,.6,.8,1].map(f=>bad[Math.round(f*(bad.length-1))]).filter((r,i,a)=>r&&a.indexOf(r)===i);let was=null;
- for(const r of picks){const s=await load(r),gg=new Set(s.filledFromGg||[]),now=new Map(s.roster.map(p=>[p.id,p]));
-  if(was){const ch=[...now.values()].filter(p=>was.now.has(p.id)&&JSON.stringify(was.now.get(p.id))!==JSON.stringify(p)),of=l=>l.filter(p=>gg.has(p.id)).length+' from .gg, '+l.filter(p=>!gg.has(p.id)).length+' from tracker';
-   console.log(iso(was.at)+' -> '+iso(r.called_at)+' changed: '+of(ch)+' · power changed: '+of(ch.filter(p=>p.power!==was.now.get(p.id).power))+' · joined: '+[...now.values()].filter(p=>!was.now.has(p.id)).map(p=>p.name).join(', ')+' · left: '+[...was.now.values()].filter(p=>!now.has(p.id)).map(p=>p.name).join(', '));}
-  was={at:r.called_at,now};}
+ console.log('only in .gg: '+gg.roster.filter(p=>!mine.has(String(p.id))).map(p=>p.name).join(', ')+' · only in ours: '+ours.roster.filter(p=>!gg.roster.some(q=>String(q.id)===p.id)).map(p=>p.name).join(', '));
+ // When did .gg's own values last move for people stored from .gg? (accepted snapshots, last 10 days)
+ const ids=[...filled];const rows=(await db.prepare("SELECT game_id,source_as_of,power FROM growth_hourly_observations WHERE game_id IN(SELECT value FROM json_each(?)) AND source_as_of>=? ORDER BY game_id,source_as_of").bind(JSON.stringify(ids),Date.now()-10*86400e3).all()).results;
+ const lastMove=new Map();let p=null;for(const r of rows){if(p&&p.game_id===r.game_id&&p.power!==r.power)lastMove.set(r.game_id,r.source_as_of);p=r;}
+ console.log('last power change of the people stored from .gg: '+ids.map(i=>(mine.get(i)?.name||i)+' '+iso(lastMove.get(i))).join(' | '));
  console.log('Result: read only');
 })().catch(e=>{console.error('FAIL: '+e.message);process.exitCode=1;});
