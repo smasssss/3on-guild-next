@@ -1,0 +1,22 @@
+name: Read why the hourly collection is refused (read only)
+# 2026-12-27 (user asked "살펴봐"). Only SELECTs on the stored Production collection log; no external API call, no write.
+on:
+  push:
+    branches: [claude/new-session-narazy]
+    paths: ['.github/workflows/collection-diagnose.yml', 'scripts/collection-diagnose.cjs']
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Read the stored collection log
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/collection-diagnose.cjs
