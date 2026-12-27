@@ -19,5 +19,12 @@ const ok=(n,max=999_999_999_999)=>Number.isSafeInteger(n)&&n>=0&&n<=max,iso=t=>t
    if(why.length&&shown++<8)console.log('  BAD '+why.join(',')+' '+JSON.stringify(p));}
   console.log('  rows breaking a rule: '+shown);
  }
+ // Same frozen tracker time: which stored rows still changed, and did they come from .gg?
+ const load=async r=>JSON.parse((await db.prepare('SELECT raw_json FROM growth_auto_runs WHERE run_id=?').bind(r.run_id).first()).raw_json);
+ const picks=[0,.2,.4,.6,.8,1].map(f=>bad[Math.round(f*(bad.length-1))]).filter((r,i,a)=>r&&a.indexOf(r)===i);let was=null;
+ for(const r of picks){const s=await load(r),gg=new Set(s.filledFromGg||[]),now=new Map(s.roster.map(p=>[p.id,p]));
+  if(was){const ch=[...now.values()].filter(p=>was.now.has(p.id)&&JSON.stringify(was.now.get(p.id))!==JSON.stringify(p)),of=l=>l.filter(p=>gg.has(p.id)).length+' from .gg, '+l.filter(p=>!gg.has(p.id)).length+' from tracker';
+   console.log(iso(was.at)+' -> '+iso(r.called_at)+' changed: '+of(ch)+' · power changed: '+of(ch.filter(p=>p.power!==was.now.get(p.id).power))+' · joined: '+[...now.values()].filter(p=>!was.now.has(p.id)).map(p=>p.name).join(', ')+' · left: '+[...was.now.values()].filter(p=>!now.has(p.id)).map(p=>p.name).join(', '));}
+  was={at:r.called_at,now};}
  console.log('Result: read only');
 })().catch(e=>{console.error('FAIL: '+e.message);process.exitCode=1;});
