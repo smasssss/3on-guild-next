@@ -1,5 +1,6 @@
 name: Check or save a complete member list from the user in Production
 # 2026-12-27 (user asked "협곡전투, 길드전, 투력수치 모두 반영해줘"). Run 1 only checks; run 2 saves (the data file "apply" flag).
+# Run 3 (after Release 59): already saved, so it only reads and prints the current member count.
 on:
   push:
     branches: [claude/new-session-narazy]

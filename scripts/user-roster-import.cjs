@@ -16,7 +16,7 @@ async function importRoster(db,input,{now=Date.now(),actor='user-roster-import',
  const last=await db.prepare('SELECT snapshot_id,source_as_of FROM growth_auto_snapshots ORDER BY source_as_of DESC LIMIT 1').first();
  if(!last)throw Error('저장된 명단이 없습니다.');
  const done=await db.prepare('SELECT snapshot_id FROM growth_auto_snapshots WHERE source_as_of=?').bind(asOf*1000).first();
- if(done){log('Already saved: nothing to do');return {status:'unchanged'};}
+ if(done){const r=await load('lib/vip-weekly.ts').readRoster(db),now=r.members.filter(m=>m.current);log('Already saved: nothing to do · current members '+now.length+' · new ones current: '+input.rows.filter(x=>x.new).map(x=>x.name+' '+now.some(m=>clean(m.nickname)===clean(x.name))).join(', ')+' · leavers still current: '+now.filter(m=>input.leavers.some(l=>l.memberId===m.memberId)).length+' · pending '+r.pending.length);return {status:'unchanged'};}
  const roster=await completeRoster(db),ids=new Map((await all('SELECT game_id,member_id,source_name,status,departed_at FROM growth_external_ids')).map(r=>[r.game_id,r]));
  const seen=new Map((await all('SELECT game_id,source_name,power,level,rank FROM growth_hourly_observations WHERE snapshot_id=?',last.snapshot_id)).map(r=>[r.game_id,r]));
  // Newest raw response: only for the game ID, sanctuary level and join time of people the site has not stored yet.
