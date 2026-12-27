@@ -1,0 +1,28 @@
+name: Add permanent VIP exclusions in Production
+# 2026-12-27 (user asked "부캐니까 마차 VIP에서 영구 제외 시켜줘"). Only adds; backup and revision guard; refuses on any doubt.
+on:
+  push:
+    branches: [claude/new-session-narazy]
+    paths: ['.github/workflows/vip-exclude.yml', 'data/vip-exclude/**']
+permissions:
+  contents: read
+concurrency:
+  group: vip-exclude
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Regression test of the importer (no network)
+        run: node tests/vip_exclude_regression.cjs
+      - name: Check (or save) data/vip-exclude/2026-12-27.json
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/vip-exclude.cjs data/vip-exclude/2026-12-27.json
