@@ -25,6 +25,7 @@ async function importCanyon(db,input,{now=Date.now(),actor='canyon-import',log=c
  const data=JSON.parse(cur.payload);
  log('Saved lists (revision '+cur.revision+'): '+data.weeks.map(w=>w.date+' '+w.members.length+'명').join(' · '));
  if(input.inspect){for(const w of data.weeks.slice(0,2))log('  '+w.date+' ['+(w.source||'')+']: '+w.members.map(m=>m.nickname+'<'+m.id+'>').join(', '));await inspect(db,log);}
+ if(input.runs)for(const r of (await db.prepare('SELECT called_at,status FROM growth_auto_runs ORDER BY called_at DESC LIMIT 6').all()).results)log('  hourly collection '+new Date(r.called_at).toISOString()+' '+r.status);
  if(!input.rows?.length)return {status:'checked'};
  const roster=await readRoster(db),people=makeResolver(roster.members,[]),known=new Set(roster.members.filter(m=>m.current).map(m=>m.memberId)),missing=[],seen=new Map();
  const members=input.rows.map(r=>{const id=r.memberId?(known.has(r.memberId)?r.memberId:null):people.identify(r.name);if(!id){missing.push(r.name);return null;}
