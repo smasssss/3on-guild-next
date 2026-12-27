@@ -2,7 +2,7 @@
  "source": "lapexchange.net member list and change log, screenshots sent by the user 2026-12-27; rank 1-20 exact, others rounded to 0.1만 on screen",
  "asOf": "2026-12-27T09:52:20Z",
  "guildPower": 6167538809,
- "apply": false,
+ "apply": true,
  "leavers": [
   {"name": "봉근대", "memberId": "43805f47-1383-55af-a999-38dc567c7902"},
   {"name": "TanyaCs", "memberId": "5325816e-16c4-5c85-9053-4ed02b258334"},
