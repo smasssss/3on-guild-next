@@ -15,6 +15,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - run: npm ci --include=dev --include=optional --no-audit --no-fund
       - name: Read the stored collection log
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
