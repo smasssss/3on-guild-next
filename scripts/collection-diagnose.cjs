@@ -1,15 +1,13 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS runner, like scripts/vip-weekly-import.cjs. */
-// 2027-01-01 (user approved the stale .gg fix). Read only: whom the tracker list left out while .gg was still fresh, and whether its own count told.
-const {remoteD1}=require('./vip-weekly-import.cjs');
-const iso=t=>t?new Date(t).toISOString().slice(0,13):'-';
+// 2027-01-01 (after Release 61). Read only: the newest hourly runs and the member list as the site now reads it.
+const fs=require('node:fs'),{remoteD1,loader}=require('./vip-weekly-import.cjs');
+const iso=t=>t?new Date(t).toISOString().slice(0,16):'-';
 (async()=>{
  const db=remoteD1(process.env.CLOUDFLARE_ACCOUNT_ID,'31e3bbb6-2860-40cb-9390-d989d37f11c2',process.env.CLOUDFLARE_API_TOKEN);
- const rows=(await db.prepare("SELECT called_at,status,raw_json FROM growth_auto_runs WHERE called_at>=? AND called_at<? AND raw_json IS NOT NULL ORDER BY called_at").bind(Date.parse('2026-11-13T00:00:00Z'),Date.parse('2027-01-01T12:00:00Z')).all()).results;
- const seen=new Map();let n=0,last='';
- for(const r of rows){const s=JSON.parse(r.raw_json);if(!s?.filledFromGg)continue;n++;const f=new Set(s.filledFromGg),names=s.roster.filter(p=>f.has(String(p.id)));
-  for(const p of names){const e=seen.get(p.id)||{name:p.name,first:r.called_at,n:0};e.n++;e.last=r.called_at;seen.set(p.id,e);}
-  const key=names.map(p=>p.name).sort().join(',');if(key!==last){console.log('FILL '+iso(r.called_at)+' '+r.status+' tracker '+(s.roster.length-f.size)+' + '+f.size+': '+key.slice(0,260));last=key;}}
- console.log('RUNS with a fill record '+n+' of '+rows.length);
- for(const [id,e] of seen){const x=await db.prepare('SELECT departed_at FROM growth_external_ids WHERE game_id=?').bind(String(id)).first();console.log('WHO '+e.name+' '+e.n+'x '+iso(e.first)+' ~ '+iso(e.last)+' departed '+iso(x?.departed_at));}
+ for(const r of (await db.prepare("SELECT called_at,status,error,source_as_of,json_extract(raw_json,'$.source') source,json_extract(raw_json,'$.rosterPartial') part,json_extract(raw_json,'$.ggStale') stale,json_extract(raw_json,'$.members') members FROM growth_auto_runs ORDER BY called_at DESC LIMIT 5").all()).results)console.log('RUN '+iso(r.called_at)+' '+[r.status,r.error,'asOf '+iso(r.source_as_of),r.source,'members '+r.members,'partial '+r.part,'stale '+r.stale].join(' | '));
+ const r=await loader({DB:db})('lib/vip-weekly.ts').readRoster(db),now=r.members.filter(m=>m.current),names=new Set(now.map(m=>m.nickname.trim()));
+ console.log('ROSTER current '+now.length+' pending '+JSON.stringify(r.pending.map(p=>[p.name,p.change,p.confirmations])));
+ const listed=JSON.parse(fs.readFileSync('data/user-roster/2026-12-27.json','utf8')).rows.map(x=>x.name.trim());
+ console.log('IN LIST, NOT CURRENT '+listed.filter(n=>!names.has(n)).join(', '));console.log('CURRENT, NOT IN LIST '+[...names].filter(n=>!listed.includes(n)).join(', '));
  console.log('Result: read only');
 })().catch(e=>{console.error('FAIL: '+e.message);process.exitCode=1;});
