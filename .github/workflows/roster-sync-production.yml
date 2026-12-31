@@ -59,6 +59,7 @@ name: Promote roster sync to Production after a fresh Staging verification (user
 # Release 57 (user-approved 2026-12-22 "Production 배포"): the public notice page (notice.html) also offers 마차 로테이션 공지, built by the admin page's own calculation in a hidden read-only /legacy.html?embed=notice window (no growth view, no history entry there); also lints the new carriage-notice-remote.js. (A run started by the unapproved 2026-12-21 push was cancelled during setup, before touching Staging or Production.)
 # Release 58 (user-approved 2026-12-26 "올려"): 마차관리 > 최근 변경 내역 · 되돌리기 lists each carriage save in plain words with a button that puts the carriage record back to the automatic backup taken just before that save (new admin-only /api/carriage/restore: current record backed up first, revision-guarded, nothing else touched).
 # Release 59 (user-approved 2026-12-27 "명단은 고쳐서 올려줘"): a complete member list sent by the user (run kind user-list) settles joins and leaves at once; afterwards the 3-collection rule continues from it.
+# Release 60 (user-approved 2027-01-01 "Production에 배포"): 무너 월드 (by 니니) in the 추첨 게임 tab. The server picks the winner with secure randomness and stores it first in the one new table muneo_draws; admins only, 2-60 current members, redraws keep the old record with a reason.
 on:
   push:
     branches: [claude/new-session-narazy]
@@ -131,6 +132,8 @@ jobs:
           node tests/lotto_regression.cjs
           node tests/lotto_engine.mjs
           node tests/race_regression.cjs
+          npx --no-install eslint lib/muneo.ts app/api/muneo/route.ts public/muneo-draw.js public/muneo/link.js scripts/muneo-staging.cjs tests/muneo_regression.cjs
+          node tests/muneo_regression.cjs
           node tests/race_engine.mjs
           node tests/admin_cleanup_regression.cjs
           node tests/admin_tools_regression.cjs
@@ -161,6 +164,11 @@ jobs:
           npm run build
           python tests/automation_operations_preserved.py
           python tests/vip_exclusions_regression.py
+      - name: Make sure the 무너 월드 table exists on Staging
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/muneo-staging.cjs create staging
       - name: Verify current Staging source and settings and restore its complete backup in isolation
         id: before
         env:
@@ -218,6 +226,19 @@ jobs:
         run: |
           export CHROME_BIN="$(command -v google-chrome)"
           node scripts/growth-roster-browser.mjs staging
+      - name: 무너 월드 on the live Staging server (sign-in, double clicks, redraw)
+        id: muneo
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STAGING_ADMIN_PASSWORD: ${{ secrets.CLOUDFLARE_STAGING_ADMIN_PASSWORD }}
+        run: node scripts/muneo-staging.cjs check staging
+      - name: Remove only this run's 무너 월드 test rows on Staging
+        if: ${{ always() && steps.muneo.outcome != 'skipped' && steps.muneo.outcome != '' }}
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/muneo-staging.cjs cleanup staging
       - name: Remove only this run's temporary fixture rows and verify all protected data
         if: ${{ always() && steps.fixture.outcome != 'skipped' && steps.fixture.outcome != '' }}
         env:
@@ -286,6 +307,11 @@ jobs:
       - name: Start only between hh:12 and hh:35 UTC, away from the hourly collection and the 00:10 KST close
         run: |
           while :; do m=$((10#$(date -u +%M))); if [ $m -ge 12 ] && [ $m -le 35 ]; then break; fi; sleep 30; done
+      - name: Add only the new 무너 월드 table to the Production database
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/muneo-staging.cjs create production
       - name: Verify current Production source and restore a fresh complete backup in isolation
         id: before
         env:
@@ -324,6 +350,8 @@ jobs:
         run: |
           export CHROME_BIN="$(command -v google-chrome)"
           node scripts/growth-roster-browser.mjs production
+      - name: 무너 월드 on Production, read only (no draw is made)
+        run: node scripts/muneo-staging.cjs live production
       - name: Verify Production data again after read-only browser checks
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
