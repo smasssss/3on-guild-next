@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>니니의 무너 월드</title><meta name="description" content="3ON 길드 마차장 추첨을 위한 13종 서로 다른 경기장의 자동 문어 게임">
+<link rel="stylesheet" href="style.css?v=1"><link rel="stylesheet" href="3on.css?v=1">
+</head>
+<body>
+<div class="app">
+<header class="mast"><div class="brand"><div class="logo">🐙</div><div><div class="kicker">295 SERVER · 3ON</div><h1>니니의 무너 월드</h1><p>13개의 세계, 끝까지 모르는 역전 승부!</p></div></div><div class="mast-buttons"><button id="sound" class="small-btn" aria-pressed="true">🔊 소리 켜짐</button><button id="theater" class="small-btn">⛶ 전체 화면</button></div></header>
+<nav class="mode-menu" id="modes" aria-label="게임 선택"></nav>
+<main class="layout">
+<section class="panel control" aria-label="게임 설정">
+<details id="setup" open><summary>참가자 명단 <b id="count">0명</b></summary>
+<p class="hint">현역 길드원 명단입니다. 이번 추첨에서 뺄 사람은 체크를 풀어 주세요. 최대 60명.</p>
+<fieldset id="picker" style="border:0;margin:0;padding:0;min-width:0"><input id="search" class="pick-search" type="search" placeholder="닉네임 찾기" aria-label="닉네임 찾기"><div id="names" class="pick-list" role="group" aria-label="참가할 길드원"></div>
+<div class="sample"><button id="all" type="button">모두 넣기</button><button id="clear" type="button">모두 빼기</button></div></fieldset><p id="error" role="alert" class="error"></p>
+</details>
+<div class="setting"><label for="duration">게임 시간</label><select id="duration"><option value="30">30초</option><option value="45">45초</option><option value="60" selected>60초</option><option value="90">90초</option></select></div>
+<div class="text-setting"><label for="prize">상품</label><input id="prize" maxlength="60" value="마차장" autocomplete="off"></div><div class="text-setting" id="reasonBox" hidden><label for="reason">재추첨 사유 (기록에 남습니다)</label><textarea id="reason" maxlength="200"></textarea></div>
+<div class="actions"><button id="start" class="start" disabled>▶ 게임 시작</button><button id="reset" class="secondary" disabled>다시 준비</button></div>
+<p class="note">모든 참가자의 당첨 확률은 같아요. 게임 시작을 누르면 서버가 당첨자를 뽑아 먼저 저장하고, 경기는 그 결과를 보여 줘요.</p>
+<div class="history"><div class="history-title"><strong>최근 당첨자</strong></div><div id="historyList" class="history-list"><p>아직 당첨자가 없어요.</p></div></div>
+</section>
+<section class="arena panel" id="arena" aria-label="게임 경기장">
+<div class="gamehead"><div class="selected"><div class="mode-icon" id="modeIcon">🏴‍☠️</div><div><div class="live"><i></i><span id="status">경기 준비</span></div><h2 id="modeTitle">니니의 무너 보물약탈전</h2><p id="modeDesc">폭탄, 블랙홀, 회오리까지! 최후의 문어를 찾아라.</p></div></div><div class="timer" id="timer">00:00</div></div>
+<div class="stats"><div><small id="labelA">생존</small><b id="alive">0</b></div><div><small id="labelB">탈락</small><b id="out">0</b></div><div><small id="labelC">라운드</small><b id="round">—</b></div><div class="progress"><span id="bar"></span></div></div>
+<div class="stage" id="stage"><canvas id="canvas" role="img" aria-label="문어들이 자동으로 이동하는 경기장"></canvas><div id="empty" class="empty"><div class="empty-icon" id="emptyIcon">🐙</div><strong>출전할 문어들을 기다리는 중!</strong><span>참가할 길드원을 골라 주세요.</span></div><div class="overlay" id="countdown" hidden><b id="countNumber">3</b><span>경기 시작 준비!</span></div><div class="flash" id="flash"></div><div class="event" id="event"><strong id="eventTitle">경기 준비</strong><span id="eventDetail">참가자를 고른 뒤 시작하세요.</span></div><div class="theater-exit"><button id="exitTheater" class="small-btn">⛶ 전체 화면 종료</button></div></div>
+<div class="below"><div class="ticker"><span class="ticker-label">경기 소식</span><span id="ticker">아직 경기 전이에요.</span></div><button id="toggleNames" class="small-btn" aria-pressed="true">닉네임 표시</button></div>
+<div id="result" class="result" hidden><span>👑</span><div><small id="resultLabel">오늘의 마차장</small><strong id="winner"></strong><small id="resultInfo"></small></div><button class="secondary" id="copyInline">결과 복사</button></div>
+<details class="roster" id="roster"><summary>전체 참가자 및 생존 현황 <span id="rosterCount">0명</span></summary><div id="rosterList"></div></details>
+</section>
+</main>
+<footer>3ON · NINI'S MUNEO WORLD</footer>
+</div>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle"><div class="wincard"><div class="medal">👑</div><div class="win-sprite" id="winSprite">🐙</div><h2 id="winTitle">오늘의 마차장</h2><h3 id="modalName"></h3><p id="modalInfo"></p><div class="buttons"><button id="copyWin" class="start">결과 복사</button><button id="closeModal" class="secondary">결과 보기</button></div></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+<script src="rules.js?v=1"></script><script src="link.js?v=1"></script><script src="scenes.js?v=1"></script><script src="world.js?v=1"></script>
+</body></html>

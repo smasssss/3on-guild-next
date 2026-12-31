@@ -5,6 +5,7 @@ name: Verify roster sync on Staging only (Production promotion requires separate
 # Rerun 3: live Staging may already run an earlier commit of this branch.
 # 2026-11-23 (user-approved cleanup): the allowed-files check now uses the current list (tests/vip_selection_scope_preserved.py, the same one the Production
 # workflow runs). The 2026-11-04 list (tests/roster_sync_scope_preserved.py) is frozen at that date and rejects every release approved since; it is kept, unchanged, as a record.
+# 2026-12-31 (user-approved, Staging only): 무너 월드 — one new table on Staging, then real draws on the Staging server. No Production step.
 on:
   push:
     branches: [claude/new-session-narazy]
@@ -64,9 +65,18 @@ jobs:
           node tests/production_growth_regression.cjs
           node tests/canyon_latest_regression.cjs
           python tests/vip_selection_scope_preserved.py
+          npx --no-install eslint lib/muneo.ts app/api/muneo/route.ts public/muneo-draw.js public/muneo/link.js scripts/muneo-staging.cjs tests/muneo_regression.cjs
+          node tests/muneo_regression.cjs
+          node tests/lotto_regression.cjs
+          node tests/race_regression.cjs
           npm run build
           python tests/automation_operations_preserved.py
           python tests/vip_exclusions_regression.py
+      - name: Add only the new 무너 월드 table to the Staging database
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/muneo-staging.cjs create
       - name: Verify current Staging source and settings and restore its complete backup in isolation
         id: before
         env:
@@ -124,6 +134,19 @@ jobs:
         run: |
           export CHROME_BIN="$(command -v google-chrome)"
           node scripts/growth-roster-browser.mjs staging
+      - name: 무너 월드 on the live Staging server (sign-in, double clicks, redraw)
+        id: muneo
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STAGING_ADMIN_PASSWORD: ${{ secrets.CLOUDFLARE_STAGING_ADMIN_PASSWORD }}
+        run: node scripts/muneo-staging.cjs check
+      - name: Remove only this run's 무너 월드 test rows
+        if: ${{ always() && steps.muneo.outcome != 'skipped' && steps.muneo.outcome != '' }}
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/muneo-staging.cjs cleanup
       - name: Remove only this run's temporary fixture rows and verify all protected data
         if: ${{ always() && steps.fixture.outcome != 'skipped' && steps.fixture.outcome != '' }}
         env:
@@ -135,6 +158,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python scripts/roster-sync-release.py verify staging
+      - name: Report how many members Staging shows
+        run: node scripts/muneo-staging.cjs members
       - name: Retain the exact Staging-tested build for Production
         uses: actions/upload-artifact@v4
         with:

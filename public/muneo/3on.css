@@ -1,0 +1,17 @@
+/* 3ON 연결 부품: 원본 style.css 는 고치지 않고, 새로 넣은 참가자 고르기·상품 칸만 꾸밉니다. */
+[hidden]{display:none!important}
+.app{padding-top:max(20px,env(safe-area-inset-top))}
+.mast{padding-right:74px}
+.pick-list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#0b142b;padding:4px}
+.pick-list label{display:flex;align-items:center;gap:9px;min-height:40px;padding:4px 9px;border-radius:8px;font-size:14px;cursor:pointer;overflow-wrap:anywhere}
+.pick-list label:hover{background:#1b2a4b}
+.pick-list input{width:19px;height:19px;flex:none;accent-color:var(--accent2)}
+.pick-search,.text-setting input,.text-setting textarea{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;background:#0b142b;color:var(--ink);padding:9px 11px;font:inherit;font-size:16px}
+.pick-search{margin-bottom:8px}
+.text-setting{margin-top:12px}.text-setting label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px}
+.text-setting textarea{min-height:64px;resize:vertical}
+input:focus-visible{outline:3px solid #fff2af;outline-offset:2px}
+@media(max-width:720px){.mast{padding-right:0;padding-top:38px}}
+.actions{margin-top:14px}
+/* 바깥의 '닫기' 단추가 경기 시계를 가리지 않게 자리를 비웁니다 */
+.arena{scroll-margin-top:56px}.theater-mode .gamehead{padding-right:84px}
