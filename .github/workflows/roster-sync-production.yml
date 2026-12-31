@@ -60,6 +60,7 @@ name: Promote roster sync to Production after a fresh Staging verification (user
 # Release 58 (user-approved 2026-12-26 "올려"): 마차관리 > 최근 변경 내역 · 되돌리기 lists each carriage save in plain words with a button that puts the carriage record back to the automatic backup taken just before that save (new admin-only /api/carriage/restore: current record backed up first, revision-guarded, nothing else touched).
 # Release 59 (user-approved 2026-12-27 "명단은 고쳐서 올려줘"): a complete member list sent by the user (run kind user-list) settles joins and leaves at once; afterwards the 3-collection rule continues from it.
 # Release 60 (user-approved 2027-01-01 "Production에 배포"): 무너 월드 (by 니니) in the 추첨 게임 tab. The server picks the winner with secure randomness and stores it first in the one new table muneo_draws; admins only, 2-60 current members, redraws keep the old record with a reason.
+# Release 61 (user-approved 2027-01-01 "고쳐서 배포"): lastasylum.gg data older than 3 days no longer fills the member list; such hours store power only and decide no join or leave (same as hours without .gg). Earlier stale fills are ignored, stored rows unchanged
 on:
   push:
     branches: [claude/new-session-narazy]
@@ -125,6 +126,7 @@ jobs:
           node tests/vip_weekly_hold_regression.cjs
           node tests/vip_baseline_regression.cjs
           node tests/tracker_source_regression.cjs
+          node tests/stale_gg_regression.cjs
           node tests/pinball_regression.cjs
           node tests/kvk_regression.cjs
           node tests/treadmill_race_regression.cjs

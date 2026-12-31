@@ -1,5 +1,6 @@
 import { completeRoster, reuseUnlessChanged } from './growth-roster';
 // Deterministic Workers/D1 pipeline. No AI service or connector is used here.
+export const GG_MAX_AGE=3*86_400_000;
 export const ALLIANCE_URL='https://lastasylum.gg/api/alliance/50373046';
 // 2026-11-13 사용자 결정: 명단은 Last Asylum Tracker 공개 API(키 필요)에서 받습니다. .gg보다 실제 게임 명단에 빨리 맞습니다.
 // 키(TRACKER_API_KEY)가 없거나 트래커가 실패하면 그 시간에는 예전처럼 .gg에서 받습니다. 받은 자료는 .gg와 같은 모양으로 바꿔 저장합니다.
@@ -210,13 +211,16 @@ export async function collect(env:AutoEnv,triggerKind='cron',now=Date.now(),fetc
     }catch(e){ggError=(e as Error).message.slice(0,120);ggText='';}
     let raw:string,status:number,note:string|null=null;
     if(trackerSnap&&ggText){
-      const gg=JSON.parse(ggText),ids=new Set(trackerSnap.roster.map((r:any)=>r.id)),extra=gg.roster.filter((r:any)=>!ids.has(String(r.id)));
+      const gg=JSON.parse(ggText),ids=new Set(trackerSnap.roster.map((r:any)=>r.id));
+      // 2027-01-01 사용자 승인: .gg 자료가 3일 넘게 오래됐으면 명단을 채우지 않습니다(이미 나간 사람이 되살아남).
+      // 트래커는 멀쩡한 길드원도 빠뜨리므로 .gg를 못 받은 시간과 똑같이 다룹니다: 전투력만 저장하고 가입·탈퇴 판정에는 쓰지 않습니다.
+      const ggStale=now-gg.asOf*1000>GG_MAX_AGE,extra=ggStale?[]:gg.roster.filter((r:any)=>!ids.has(String(r.id)));
       // 2026-11-15 사용자 결정: 트래커가 등급(R1~R5)을 빼고 보낸 길드원은 같은 시간 .gg의 등급으로 채웁니다
       // (등급이 비면 '검토 필요'가 되어 마차 VIP 명단에서 빠지기 때문).
       const ggRank=new Map(gg.roster.filter((r:any)=>Number.isInteger(r.rank)&&r.rank>=1&&r.rank<=5).map((r:any)=>[String(r.id),r.rank]));
       const rankFromGg:string[]=[];
       const roster=[...trackerSnap.roster.map((r:any)=>r.rank==null&&ggRank.has(r.id)?(rankFromGg.push(r.id),{...r,rank:ggRank.get(r.id)}):r),...extra];
-      raw=JSON.stringify({...trackerSnap,members:roster.length,roster,source:extra.length?'lastasylumtracker+gg':'lastasylumtracker',filledFromGg:extra.map((r:any)=>String(r.id)),...(rankFromGg.length?{rankFromGg}:{})});status=trackerStatus;
+      raw=JSON.stringify({...trackerSnap,members:roster.length,roster,source:extra.length?'lastasylumtracker+gg':'lastasylumtracker',filledFromGg:extra.map((r:any)=>String(r.id)),ggAsOf:gg.asOf,...(ggStale?{ggStale:true,rosterPartial:true}:{}),...(rankFromGg.length?{rankFromGg}:{})});status=trackerStatus;if(ggStale)note='gg stale: asOf '+new Date(gg.asOf*1000).toISOString().slice(0,10);
     // 2026-11-15 사용자 결정: .gg를 못 받은 시간의 트래커 명단은 빠진 사람이 있을 수 있어(전각 빈칸 이름 누락),
     // 전투력은 저장하되 가입·탈퇴 판정에는 쓰지 않습니다(rosterPartial).
     }else if(trackerSnap){raw=JSON.stringify({...trackerSnap,rosterPartial:true});status=trackerStatus;note='gg unavailable: '+ggError;}

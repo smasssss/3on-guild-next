@@ -11,6 +11,12 @@
 // A complete member list sent by the user (run kind 'user-list', scripts/user-roster-import.cjs) settles
 // presence at once, both ways; afterwards the 3-collection rule starts again from it (2026-12-27).
 export const USER_LIST='user-list';
+// lastasylum.gg stopped on 2026-12-12, yet collections before 2027-01-01 still filled the tracker list from it, putting back people
+// who had left. Those filled rows stay stored but say nothing about membership. Newer runs record ggAsOf and fill from fresh .gg data only.
+const GG_STALE_FILL_FROM=Date.parse('2026-12-15T00:00:00Z');
+export function staleFills(filled:string|null|undefined,ggAsOf:number|null|undefined,sourceAsOf:number):Set<string>{
+ return filled&&ggAsOf==null&&sourceAsOf>=GG_STALE_FILL_FROM?new Set(JSON.parse(filled) as string[]):new Set();
+}
 export const CONFIRMATIONS=3;
 // Bounded read: twelve stored rosters are enough to settle a 3-collection rule.
 export const ROSTER_WINDOW=12;
@@ -19,7 +25,7 @@ export type RosterMember={member_id:string;game_id:string;display_name:string;le
 export type Collection={key:string;snapshot_id:string;run_id:string|null;called_at:number|null;source_as_of:number;userList?:boolean};
 export type Evidence={run_id:string|null;snapshot_id:string;called_at:number|null};
 export type PendingChange={game_id:string;member_id:string|null;name:string;change:'join'|'leave';confirmations:number;required:number;evidence:Evidence[]};
-type SnapshotRow={snapshot_id:string;source_as_of:number;received_at:number;accepted_at:number;member_count:number;run_id:string;called_at:number|null;trigger_kind:string|null};
+type SnapshotRow={snapshot_id:string;source_as_of:number;received_at:number;accepted_at:number;member_count:number;run_id:string;called_at:number|null;trigger_kind:string|null;filled:string|null;gg_as_of:number|null};
 export type ObservedRow={snapshot_id:string;game_id:string;source_name:string;rank:string|null;level:number|null;status:string;member_id:string|null;identity_status:string|null;departed_at:number|null;display_name:string|null;legacy_canonical:string|null};
 // Most recent run of CONFIRMATIONS equal results wins; before any such run, the initial state.
 export function settledPresence(sequence:boolean[],initial=sequence[0]){
@@ -37,15 +43,16 @@ const presenceCache=new WeakMap<object,Map<string,Presence>>();
 export async function rosterHistory(db:D1Database,cutoff?:number){
  const scope=cutoff===undefined?'':' WHERE source_as_of<? AND received_at<? AND accepted_at<?';
  const bindCut=(st:D1PreparedStatement,...before:unknown[])=>st.bind(...before,...(cutoff===undefined?[]:[cutoff,cutoff,cutoff]));
- // Cheap change key: newest snapshot, its stored row count, and the newest collection run.
- const key=await bindCut(db.prepare(`SELECT s.snapshot_id,s.member_count,(SELECT COUNT(*) FROM growth_hourly_observations o WHERE o.snapshot_id=s.snapshot_id) stored,(SELECT MAX(called_at) FROM growth_auto_runs) last_run FROM (SELECT snapshot_id,member_count FROM growth_auto_snapshots${scope} ORDER BY source_as_of DESC LIMIT 1) s`)).first<{snapshot_id:string;member_count:number;stored:number;last_run:number|null}>();
+ // Cheap change key: newest snapshot, its stored row count, and the newest collection run with its status
+ // (a run is first 'received', then settled as a duplicate: without the status its confirmation showed up an hour late here).
+ const key=await bindCut(db.prepare(`SELECT s.snapshot_id,s.member_count,(SELECT COUNT(*) FROM growth_hourly_observations o WHERE o.snapshot_id=s.snapshot_id) stored,(SELECT called_at||':'||status FROM growth_auto_runs ORDER BY called_at DESC LIMIT 1) last_run FROM (SELECT snapshot_id,member_count FROM growth_auto_snapshots${scope} ORDER BY source_as_of DESC LIMIT 1) s`)).first<{snapshot_id:string;member_count:number;stored:number;last_run:string|null}>();
  if(!key)return null;
  if(key.stored!==key.member_count)throw Error('INCOMPLETE_STORED_ROSTER');
  const cacheKey=[cutoff??'',key.snapshot_id,key.stored,key.last_run??''].join('|');
  let byDb=presenceCache.get(db as object);if(!byDb){byDb=new Map();presenceCache.set(db as object,byDb);}
  let presence=byDb.get(cacheKey);
  if(!presence){
-  const snapshots=(await bindCut(db.prepare(`SELECT s.snapshot_id,s.source_as_of,s.received_at,s.accepted_at,s.member_count,s.run_id,r.called_at,r.trigger_kind FROM growth_auto_snapshots s LEFT JOIN growth_auto_runs r ON r.run_id=s.run_id WHERE json_extract(r.raw_json,'$.rosterPartial') IS NOT 1${scope.replace(' WHERE ',' AND ').replaceAll('source_as_of','s.source_as_of').replaceAll('received_at','s.received_at').replaceAll('accepted_at','s.accepted_at')} ORDER BY s.source_as_of DESC LIMIT ${ROSTER_WINDOW}`)).all<SnapshotRow>()).results.reverse();
+  const snapshots=(await bindCut(db.prepare(`SELECT s.snapshot_id,s.source_as_of,s.received_at,s.accepted_at,s.member_count,s.run_id,r.called_at,r.trigger_kind,json_extract(r.raw_json,'$.filledFromGg') filled,json_extract(r.raw_json,'$.ggAsOf') gg_as_of FROM growth_auto_snapshots s LEFT JOIN growth_auto_runs r ON r.run_id=s.run_id WHERE json_extract(r.raw_json,'$.rosterPartial') IS NOT 1${scope.replace(' WHERE ',' AND ').replaceAll('source_as_of','s.source_as_of').replaceAll('received_at','s.received_at').replaceAll('accepted_at','s.accepted_at')} ORDER BY s.source_as_of DESC LIMIT ${ROSTER_WINDOW}`)).all<SnapshotRow>()).results.reverse();
   if(!snapshots.length)return null;
   const ids=JSON.stringify(snapshots.map(s=>s.snapshot_id)),oldest=Math.min(...snapshots.map(s=>s.received_at));
   const [rowResult,repeatResult]=await Promise.all([
@@ -56,7 +63,9 @@ export async function rosterHistory(db:D1Database,cutoff?:number){
   ]);
   const bySnapshot=new Map(snapshots.map(s=>[s.snapshot_id,new Set<string>()]));
   const where=new Map<string,string>(),order=new Map(snapshots.map((s,i)=>[s.snapshot_id,i]));
-  for(const r of rowResult.results){bySnapshot.get(r.snapshot_id)!.add(r.game_id);const p=where.get(r.game_id);if(p===undefined||order.get(p)!<order.get(r.snapshot_id)!)where.set(r.game_id,r.snapshot_id);}
+  const stale=new Map(snapshots.map(s=>[s.snapshot_id,staleFills(s.filled,s.gg_as_of,s.source_as_of)])),isStale=(sid:string,id:string)=>stale.get(sid)!.has(id);
+  for(const r of rowResult.results){bySnapshot.get(r.snapshot_id)!.add(r.game_id);const p=where.get(r.game_id),old=isStale(r.snapshot_id,r.game_id);if(p===undefined||(isStale(p,r.game_id)===old?order.get(p)!<order.get(r.snapshot_id)!:!old))where.set(r.game_id,r.snapshot_id);}
+  // (a stale .gg row is used for a person's details only when the window holds nothing better)
   // Every stored roster in the window must be complete; a broken roster cannot prune or add members.
   for(const s of snapshots)if(s.member_count<1||bySnapshot.get(s.snapshot_id)!.size!==s.member_count)throw Error('INCOMPLETE_STORED_ROSTER');
   const hourKey=(at:number|null,fallback:string)=>at==null?'snapshot:'+fallback:'hour:'+Math.floor(at/HOUR);
@@ -69,7 +78,7 @@ export async function rosterHistory(db:D1Database,cutoff?:number){
   // One confirmation per UTC hour: the last collection of that hour represents it.
   const collections=raw.filter((c,i)=>raw[i+1]?.key!==c.key);
   const sequences=new Map<string,boolean[]>();
-  for(const id of where.keys())sequences.set(id,collections.map(c=>bySnapshot.get(c.snapshot_id)!.has(id)));
+  for(const id of where.keys())sequences.set(id,collections.map(c=>bySnapshot.get(c.snapshot_id)!.has(id)&&!isStale(c.snapshot_id,id)));
   presence={snapshots,collections,sequences,where};
   byDb.clear();byDb.set(cacheKey,presence);
  }
